@@ -7,6 +7,7 @@ export const PERMISSIONS = [
   "adhoc-inspection-edit",
   "adhoc-inspection-view",
   "ai-assistant-view",
+  "ai-credit-manage",
   "ai-health-view",
   "ai-report-admin",
   "ai-report-configure",
@@ -84,6 +85,9 @@ export const PERMISSIONS = [
   "copilot-memory-write",
   "copilot-schedule-write",
   "copilot-skill-write",
+  "core-node-admin",
+  "core-node-operate",
+  "core-node-view",
   "corrective-work-order-edit",
   "corrective-work-order-view",
   "dashboard-builder",
@@ -342,6 +346,7 @@ export const PERMISSION_SET: ReadonlySet<Permission> = new Set(PERMISSIONS)
 export const PERMISSIONS_BY_MODULE: Readonly<Record<string, readonly Permission[]>> = {
   "AI Assistant": [
     "ai-assistant-view",
+    "ai-credit-manage",
     "ai-settings-manage",
     "copilot-action-execute",
     "copilot-memory-write",
@@ -505,6 +510,11 @@ export const PERMISSIONS_BY_MODULE: Readonly<Record<string, readonly Permission[
     "faults-management-view",
     "priority-ladder-write",
     "service-category-write"
+  ],
+  "Fleet": [
+    "core-node-admin",
+    "core-node-operate",
+    "core-node-view"
   ],
   "Inspections": [
     "adhoc-inspection-cancel",
