@@ -8,4 +8,4 @@
 
 > **Permission** = *typeof* [`PERMISSIONS`](../variables/PERMISSIONS.md)\[`number`\]
 
-Defined in: src/permissions.generated.ts:336
+Defined in: src/permissions.generated.ts:342
