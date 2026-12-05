@@ -5,7 +5,11 @@ autoInstallPeers: false
 
 overrides:
   # Upstream fixes for the November 2026 Dependabot advisories.
-  "minimatch": "11.0.3"
+  # minimatch re-raised to 11.0.10 for the December 2026 advisories:
+  # CVE-2026-140008 (high, quadratic wildcard compile time), CVE-2026-140006 and
+  # CVE-2026-140007 (moderate, escape() and pattern-cache memory), and
+  # CVE-2026-141514 (low, prototype-key cache weighting).
+  "minimatch": "11.0.10"
   "markdown-it": "14.3.3"
   brace-expansion: "5.0.12"
   electron-to-chromium: "1.5.376"
