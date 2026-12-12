@@ -16,14 +16,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }))
 
-vi.mock('js-cookie', () => ({
-  default: {
-    get: vi.fn(),
-    set: vi.fn(),
-    remove: vi.fn(),
-  },
-}))
-
 const baseConfig: AuthConfig = {
   COOKIE_TOKEN_TTL: '300',
   COOKIE_REFRESH_TTL: '86400',
@@ -40,6 +32,11 @@ const baseConfig: AuthConfig = {
   ALLOW_INSECURE_BROWSER_TOKEN_STORAGE: true,
 }
 
+function initAuth(overrides: Partial<AuthConfig> = {}) {
+  Auth.initialize({ ...baseConfig, ...overrides })
+  return Auth.getInstance()
+}
+
 function stubLocation(url: string) {
   const parsed = new URL(url)
   const locationMock = {
@@ -48,17 +45,15 @@ function stubLocation(url: string) {
     hostname: parsed.hostname,
     replace: vi.fn(),
   } as unknown as Location
-
   vi.stubGlobal('location', locationMock)
   return locationMock
 }
 
-// A real browser keeps reporting the old href until the navigation commits, so `href` reads
-// back unchanged here and every assignment is recorded instead.
+// A real browser keeps reporting the old href until the navigation commits.
 function stubLocationRecordingHref(url: string) {
   const parsed = new URL(url)
   const assignments: string[] = []
-  const locationMock = {
+  vi.stubGlobal('location', {
     get href() {
       return parsed.toString()
     },
@@ -68,13 +63,11 @@ function stubLocationRecordingHref(url: string) {
     search: parsed.search,
     hostname: parsed.hostname,
     replace: vi.fn(),
-  } as unknown as Location
-
-  vi.stubGlobal('location', locationMock)
+  } as unknown as Location)
   return assignments
 }
 
-function deferred<T>() {
+function deferred<T = void>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>((done) => {
     resolve = done
@@ -82,146 +75,78 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+function mockFetch(...responses: Array<Partial<Response> | (() => Promise<unknown>)>) {
+  const fn = vi.fn()
+  for (const item of responses) {
+    if (typeof item === 'function') fn.mockImplementationOnce(item)
+    else fn.mockResolvedValueOnce(item)
+  }
+  vi.stubGlobal('fetch', fn)
+  return fn
+}
+
+function arrangeSession(configOverrides: Partial<AuthConfig> = {}, tokenValue: string | null = 'stored-credential') {
+  const auth = initAuth(configOverrides)
+  vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(tokenValue !== null)
+  vi.spyOn(auth, 'getKeyValue').mockResolvedValue(tokenValue)
+  const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
+  const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
+  return { auth, clearCookies, redirect }
+}
+
 describe('Auth', () => {
-  let retrySleep: ReturnType<typeof vi.fn>
+  let retrySleep: ReturnType<typeof vi.fn<(ms: number) => Promise<void>>>
 
   beforeEach(() => {
     Auth.reset()
     vi.resetAllMocks()
     vi.unstubAllGlobals()
-    // Swap real setTimeout-based retry sleep for an instant spy in tests.
-    retrySleep = vi.fn(async () => {})
+    retrySleep = vi.fn<(ms: number) => Promise<void>>(async () => {})
     __setDefaultRetrySleepForTests(retrySleep)
   })
 
-  it('clears both native credentials using the legacy bulk storage API', async () => {
-    Auth.initialize({ ...baseConfig, NATIVE_PLATFORM: true })
-
-    await Auth.getInstance().clearCookies()
-
-    expect(AsyncStorage.multiRemove).toHaveBeenCalledWith(['token', 'refresh'])
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
-  it('supports native AsyncStorage v3 when an expired session is cleared', async () => {
-    const removeMany = vi.fn(async () => {})
-    Object.assign(AsyncStorage, { removeMany })
-    const onLogout = vi.fn()
-    Auth.initialize({ ...baseConfig, NATIVE_PLATFORM: true, ON_LOGOUT: onLogout })
-    try {
-      await expect(Auth.getInstance().getToken()).resolves.toBeNull()
-      expect(removeMany).toHaveBeenCalledWith(['token', 'refresh'])
-      expect(AsyncStorage.multiRemove).not.toHaveBeenCalled()
-      expect(onLogout).toHaveBeenCalled()
-    } finally {
-      Reflect.deleteProperty(AsyncStorage, 'removeMany')
-    }
-  })
+  // ── Initialization & lifecycle ────────────────────────────────────────────
 
-  // ── Initialization ────────────────────────────────────────────────────────
+  describe('initialize, getInstance, reset', () => {
+    it('supports legacy shared-cookie default, native bff-only, domain normalization, and reset', () => {
+      const legacy = { ...baseConfig }
+      delete legacy.ALLOW_INSECURE_BROWSER_TOKEN_STORAGE
+      expect(() => Auth.initialize(legacy)).not.toThrow()
+      expect(Auth.getInstance()).toBeDefined()
+      expect(() => Auth.initialize(baseConfig)).toThrow('already initialized')
 
-  describe('initialize', () => {
-    it('preserves the legacy shared-cookie browser flow by default during migration', () => {
-      const config = { ...baseConfig }
-      delete config.ALLOW_INSECURE_BROWSER_TOKEN_STORAGE
+      Auth.reset()
+      expect(() => Auth.getInstance()).toThrow('not initialized')
 
-      expect(() => Auth.initialize(config)).not.toThrow()
-    })
-    it('rejects JavaScript-readable browser token APIs after explicit BFF cutover', () => {
-      expect(() =>
-        Auth.initialize({ ...baseConfig, BROWSER_SESSION_MODE: 'bff-only' })
-      ).toThrow('disabled in bff-only mode')
-    })
-    it('does not apply the browser cutover to React Native', () => {
       expect(() =>
         Auth.initialize({
           ...baseConfig,
           NATIVE_PLATFORM: true,
           BROWSER_SESSION_MODE: 'bff-only',
-        })
+          BASE_DOMAIN: ' .Example.COM. ',
+          CURRENT_APP_DOMAIN: 'APP.example.com.',
+        }),
       ).not.toThrow()
     })
-    it('rejects an unknown browser migration mode at runtime', () => {
-      expect(() =>
-        Auth.initialize({
-          ...baseConfig,
-          BROWSER_SESSION_MODE: 'bff-onyl',
-        } as unknown as AuthConfig)
-      ).toThrow('BROWSER_SESSION_MODE')
-    })
-    it('throws when required config properties are missing', () => {
-      const incomplete = { ...baseConfig } as Partial<AuthConfig>
-      delete incomplete.AUTH_BASE_URL
-      expect(() => Auth.initialize(incomplete as AuthConfig)).toThrow('AUTH_BASE_URL')
-    })
 
-    it('throws if called twice without reset', () => {
-      Auth.initialize(baseConfig)
-      expect(() => Auth.initialize(baseConfig)).toThrow('already initialized')
-    })
-
-    it('throws when current app domain is deeper than one subdomain under the base domain', () => {
-      expect(() =>
-        Auth.initialize({
-          ...baseConfig,
-          CURRENT_APP_DOMAIN: 'deep.app.example.com',
-        })
-      ).toThrow('CURRENT_APP_DOMAIN')
+    it.each([
+      ['missing required property', (() => { const c = { ...baseConfig } as Partial<AuthConfig>; delete c.AUTH_BASE_URL; return c as AuthConfig })(), 'AUTH_BASE_URL'],
+      ['bff-only on web', { ...baseConfig, BROWSER_SESSION_MODE: 'bff-only' as const }, 'disabled in bff-only mode'],
+      ['unknown BROWSER_SESSION_MODE', { ...baseConfig, BROWSER_SESSION_MODE: 'bff-onyl' } as unknown as AuthConfig, 'BROWSER_SESSION_MODE'],
+      ['empty BASE_DOMAIN', { ...baseConfig, BASE_DOMAIN: '  ...  ' }, 'BASE_DOMAIN'],
+      ['deeper subdomain CURRENT_APP_DOMAIN', { ...baseConfig, CURRENT_APP_DOMAIN: 'deep.app.example.com' }, 'CURRENT_APP_DOMAIN'],
+    ])('rejects invalid config (%s)', (_, config, expected) => {
+      expect(() => Auth.initialize(config)).toThrow(expected)
     })
   })
 
-  describe('getInstance', () => {
-    it('throws if not initialized', () => {
-      expect(() => Auth.getInstance()).toThrow('not initialized')
-    })
+  // ── Storage helpers & cookie attributes ───────────────────────────────────
 
-    it('returns an instance after initialization', () => {
-      Auth.initialize(baseConfig)
-      expect(Auth.getInstance()).toBeDefined()
-    })
-  })
-
-  describe('reset', () => {
-    it('allows re-initialization', () => {
-      Auth.initialize(baseConfig)
-      Auth.reset()
-      expect(() => Auth.initialize(baseConfig)).not.toThrow()
-    })
-  })
-
-  // ── Storage helpers ───────────────────────────────────────────────────────
-
-  describe('allCookies', () => {
-    it('returns unavailable on native platform', () => {
-      Auth.initialize({ ...baseConfig, NATIVE_PLATFORM: true })
-      expect(Auth.getInstance().allCookies()).toEqual({ message: 'Unavailable' })
-    })
-
-    it('parses document.cookie on web platform', () => {
-      Auth.initialize(baseConfig)
-      document.cookie = 'token=abc123'
-      const result = Auth.getInstance().allCookies() as Record<string, string>
-      expect(result['token']).toBe('abc123')
-    })
-  })
-
-  describe('isKeyPresent', () => {
-    it('returns true when key exists in document.cookie', async () => {
-      Auth.initialize(baseConfig)
-      document.cookie = 'mykey=myvalue'
-      expect(await Auth.getInstance().isKeyPresent('mykey')).toBe(true)
-    })
-
-    it('returns false when key is absent', async () => {
-      Auth.initialize(baseConfig)
-      expect(await Auth.getInstance().isKeyPresent('nonexistent_key_xyz')).toBe(false)
-    })
-  })
-
-  describe('cookie attributes', () => {
-    afterEach(() => vi.restoreAllMocks())
-
-    // js-cookie is loaded through require(), so the module mock above never reaches it; the
-    // serialized cookie string that lands on document.cookie is what browsers judge anyway.
+  describe('storage and cookie attributes', () => {
     function captureCookieWrites() {
       const writes: string[] = []
       vi.spyOn(document, 'cookie', 'set').mockImplementation((value) => {
@@ -230,37 +155,70 @@ describe('Auth', () => {
       return writes
     }
 
-    it('writes Secure + SameSite=None cookies when COOKIE_SECURE is true', async () => {
-      const writes = captureCookieWrites()
-      Auth.initialize(baseConfig)
-      await Auth.getInstance().setKeyValue({ key: 'token', value: 'abc', maxAge: '86400' })
+    it('reads web cookies, checks key presence, and skips malformed encoding', async () => {
+      const auth = initAuth()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      vi.spyOn(document, 'cookie', 'get').mockReturnValue('token=abc123; bad=%E0%A4%A; mykey=myvalue')
 
-      expect(writes).toHaveLength(1)
-      expect(writes[0]).toMatch(/^token=abc; /)
-      expect(writes[0]).toMatch(/; domain=\.example\.com/)
-      expect(writes[0]).toMatch(/; secure; sameSite=None/)
+      expect(auth.allCookies()).toEqual({ token: 'abc123', mykey: 'myvalue' })
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(await auth.isKeyPresent('mykey')).toBe(true)
+      expect(await auth.isKeyPresent('nonexistent_key_xyz')).toBe(false)
     })
 
-    // A plain-http page that is not localhost cannot store Secure, and SameSite=None
-    // without Secure is rejected outright, Lax is what such a page can keep.
-    it('writes SameSite=Lax cookies without Secure when COOKIE_SECURE is false', async () => {
-      const writes = captureCookieWrites()
-      Auth.initialize({ ...baseConfig, COOKIE_SECURE: false, COOKIE_DOMAIN: '' })
-      await Auth.getInstance().setKeyValue({ key: 'token', value: 'abc' })
+    it('uses AsyncStorage on native platform, including v3 removeMany fallback', async () => {
+      const onLogout = vi.fn()
+      const auth = initAuth({ NATIVE_PLATFORM: true, ON_LOGOUT: onLogout })
+      expect(auth.allCookies()).toEqual({ message: 'Unavailable' })
 
-      expect(writes).toHaveLength(1)
-      expect(writes[0]).toMatch(/^token=abc; /)
-      expect(writes[0]).toMatch(/; sameSite=Lax/)
+      vi.mocked(AsyncStorage.getItem)
+        .mockResolvedValueOnce('native-tok')
+        .mockRejectedValueOnce(new Error('storage failure'))
+        .mockResolvedValueOnce('native-tok')
+        .mockResolvedValueOnce(undefined as unknown as string)
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+      expect(await auth.isKeyPresent('token')).toBe(true)
+      expect(await auth.isKeyPresent('token')).toBe(false)
+      expect(consoleError).toHaveBeenCalled()
+      expect(await auth.getKeyValue('token')).toBe('native-tok')
+      expect(await auth.getKeyValue('missing')).toBeNull()
+
+      await auth.setKeyValue({ key: 'token', value: 'written' })
+      expect(AsyncStorage.setItem).toHaveBeenCalledWith('token', 'written')
+
+      await auth.clearCookies()
+      expect(AsyncStorage.multiRemove).toHaveBeenCalledWith(['token', 'refresh'])
+
+      vi.mocked(AsyncStorage.multiRemove).mockClear()
+      const removeMany = vi.fn(async () => {})
+      Object.assign(AsyncStorage, { removeMany })
+      try {
+        vi.mocked(AsyncStorage.getItem).mockResolvedValue(null)
+        await expect(auth.getToken()).resolves.toBeNull()
+        expect(removeMany).toHaveBeenCalledWith(['token', 'refresh'])
+        expect(AsyncStorage.multiRemove).not.toHaveBeenCalled()
+        expect(onLogout).toHaveBeenCalled()
+      } finally {
+        Reflect.deleteProperty(AsyncStorage, 'removeMany')
+      }
+    })
+
+    it('writes Secure + SameSite=None when COOKIE_SECURE is true, and SameSite=Lax when false', async () => {
+      const writes = captureCookieWrites()
+      await initAuth().setKeyValue({ key: 'token', value: 'abc', maxAge: '86400' })
+      expect(writes[0]).toMatch(/^token=abc; .*domain=\.example\.com.*secure; sameSite=None/)
+
+      Auth.reset()
+      writes.length = 0
+      const insecure = initAuth({ COOKIE_SECURE: false, COOKIE_DOMAIN: '' })
+      await insecure.setKeyValue({ key: 'token', value: 'abc' })
+      expect(writes[0]).toMatch(/^token=abc; .*sameSite=Lax/)
       expect(writes[0]).not.toMatch(/secure|domain=|None/)
-    })
 
-    it('removes cookies with the same attributes they were written with', async () => {
-      const writes = captureCookieWrites()
-      Auth.initialize({ ...baseConfig, COOKIE_SECURE: false, COOKIE_DOMAIN: '' })
-      await Auth.getInstance().clearCookies()
-
+      writes.length = 0
+      await insecure.clearCookies()
       expect(writes).toHaveLength(2)
-      // js-cookie expires a removed cookie one day in the past.
       expect(writes[0]).toMatch(/^token=; path=\/; sameSite=Lax; expires=/)
       expect(writes[1]).toMatch(/^refresh=; path=\/; sameSite=Lax; expires=/)
       expect(writes.join('\n')).not.toMatch(/secure|domain=|None/)
@@ -270,112 +228,86 @@ describe('Auth', () => {
   // ── Token lifecycle ───────────────────────────────────────────────────────
 
   describe('getToken', () => {
-    it('verifies an existing token and returns it', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+    it('verifies, caches within 60s, invalidates on storage change, and re-verifies after expiry', async () => {
+      const auth = initAuth()
+      let now = 1_000
+      vi.spyOn(Date, 'now').mockImplementation(() => now)
       vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('stored-token')
-      global.fetch = vi.fn().mockResolvedValue({ status: 200, ok: true })
-
-      expect(await auth.getToken()).toBe('stored-token')
-    })
-
-    it('calls reviveToken when no token is present', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-      vi.spyOn(auth, 'reviveToken').mockResolvedValue(undefined)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('revived-token')
-
-      await auth.getToken()
-      expect(auth.reviveToken).toHaveBeenCalled()
-    })
-
-    it('returns cached token on subsequent calls within cache window', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('cached-token')
-      global.fetch = vi.fn().mockResolvedValue({ status: 200, ok: true })
-
-      await auth.getToken()
-      await auth.getToken()
-
-      // fetch called only once; second call hits the in-memory cache
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('invalidates the cache when another login replaces the stored token', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue')
-        .mockResolvedValueOnce('first-account-token')
-        .mockResolvedValueOnce('second-account-token')
-        .mockResolvedValueOnce('second-account-token')
-      global.fetch = vi.fn().mockResolvedValue({ status: 200, ok: true })
+      let stored = 'first-account-token'
+      vi.spyOn(auth, 'getKeyValue').mockImplementation(async () => stored)
+      const fetchMock = vi.fn().mockResolvedValue({ status: 200, ok: true })
+      vi.stubGlobal('fetch', fetchMock)
 
       expect(await auth.getToken()).toBe('first-account-token')
+      expect(await auth.getToken()).toBe('first-account-token')
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+
+      // Cross-tab token swap invalidates in-memory cache immediately.
+      stored = 'second-account-token'
       expect(await auth.getToken()).toBe('second-account-token')
-      expect(global.fetch).toHaveBeenCalledTimes(2)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+
+      // Advancing past CACHE_DURATION (60s) forces re-verification.
+      now += 61_000
+      expect(await auth.getToken()).toBe('second-account-token')
+      expect(fetchMock).toHaveBeenCalledTimes(3)
     })
 
-    it('withholds the token but keeps the session when verify and refresh fail at the network layer', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
+    it('falls back to reviveToken when no access token is present', async () => {
+      const auth = initAuth()
+      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
+      const revive = vi.spyOn(auth, 'reviveToken').mockResolvedValue('revived-token')
+
+      expect(await auth.getToken()).toBe('revived-token')
+      expect(revive).toHaveBeenCalledTimes(1)
+    })
+
+    it('withholds token without clearing session on network errors, and avoids rereading after 401', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { auth, clearCookies, redirect } = arrangeSession()
       vi.spyOn(auth, 'getKeyValue')
         .mockResolvedValueOnce('stored-token')
         .mockResolvedValueOnce('stored-refresh')
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      const clearCookies = vi.spyOn(auth, 'clearCookies')
-      // Safari's failed-fetch wording; a rejection here becomes unhandled.
-      global.fetch = vi.fn().mockRejectedValue(new TypeError('Load failed'))
+      const netFail = vi.fn().mockRejectedValue(new TypeError('Load failed'))
+      vi.stubGlobal('fetch', netFail)
 
       await expect(auth.getToken()).resolves.toBeNull()
-      expect(global.fetch).toHaveBeenCalledTimes(2)
-      // An offline browser says nothing about the refresh token, which may be good for 48h.
+      expect(netFail).toHaveBeenCalledTimes(2)
       expect(clearCookies).not.toHaveBeenCalled()
       expect(redirect).not.toHaveBeenCalled()
-    })
 
-    it('does not reread an unverified token after refresh fails', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      const getKeyValue = vi.spyOn(auth, 'getKeyValue')
+      Auth.reset()
+      const auth2 = initAuth()
+      vi.spyOn(auth2, 'isKeyPresent').mockResolvedValue(true)
+      const getKeyValue = vi.spyOn(auth2, 'getKeyValue')
         .mockResolvedValueOnce('stored-token')
         .mockResolvedValueOnce('stored-refresh')
-      vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn()
-        .mockResolvedValueOnce({ ok: false, status: 401 })
-        .mockResolvedValueOnce({ ok: false, status: 401 })
+      vi.spyOn(auth2, 'redirectToLoginPage').mockReturnValue(undefined)
+      mockFetch({ ok: false, status: 401 }, { ok: false, status: 401 })
 
-      expect(await auth.getToken()).toBeNull()
+      expect(await auth2.getToken()).toBeNull()
       expect(getKeyValue).toHaveBeenCalledTimes(2)
     })
 
     it('clears a server-rejected access token without attempting refresh on 403', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('revoked-token')
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403 })
+      const { auth, clearCookies, redirect } = arrangeSession({}, 'revoked-token')
+      const fetchMock = mockFetch({ ok: false, status: 403 })
 
       expect(await auth.getToken()).toBeNull()
-      expect(global.fetch).toHaveBeenCalledTimes(1)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
       expect(clearCookies).toHaveBeenCalled()
       expect(redirect).toHaveBeenCalled()
     })
   })
 
-  describe('reviveToken', () => {
-    it('ends the session and redirects when no refresh token is present', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
+  describe('reviveToken and verifyToken', () => {
+    it.each([
+      ['missing refresh cookie', false, null],
+      ['null refresh token value', true, null],
+    ])('reviveToken ends session when %s', async (_, present, value) => {
+      const auth = initAuth()
+      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(present)
+      vi.spyOn(auth, 'getKeyValue').mockResolvedValue(value)
       const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
       const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
 
@@ -384,636 +316,451 @@ describe('Auth', () => {
       expect(redirect).toHaveBeenCalled()
     })
 
-    it('ends the session and redirects when the refresh token value is null', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+    it('reviveToken persists access token, optional rotated refresh token, and configured TTL matching login', async () => {
+      const auth = initAuth({ COOKIE_TOKEN_TTL: '43200', COOKIE_REFRESH_TTL: '172800' })
       vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue(null)
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-
-      expect(await auth.reviveToken()).toMatchObject({ status: 'failed' })
-      expect(clearCookies).toHaveBeenCalled()
-      expect(redirect).toHaveBeenCalled()
-    })
-
-    it('updates access token on successful refresh', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('my-refresh-token')
-      const setKeyValue = vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ access: 'new-access-token' }),
-      })
-
-      const result = await auth.reviveToken()
-      expect(result).toBe('new-access-token')
-      expect(setKeyValue).toHaveBeenCalledWith(
-        expect.objectContaining({ key: 'token', value: 'new-access-token' })
-      )
-    })
-
-    it('persists a rotated refresh token', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('old-refresh-token')
-      const setKeyValue = vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ access: 'new-access-token', refresh: 'new-refresh-token' }),
-      })
-
-      await auth.reviveToken()
-
-      expect(setKeyValue).toHaveBeenCalledWith(
-        expect.objectContaining({ key: 'refresh', value: 'new-refresh-token' })
-      )
-    })
-
-    // The refresh path used to re-pin a refreshed token to a hardcoded "300", so a rotated
-    // token expired in 5 minutes while the same token from login lasted the configured 12h.
-    it('writes the configured token TTL, matching what login writes', async () => {
-      Auth.initialize({ ...baseConfig, COOKIE_TOKEN_TTL: '43200' })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('my-refresh-token')
+      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('old-refresh')
       vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
       vi.spyOn(auth, 'redirectToSourcePage').mockReturnValue(undefined)
       const setKeyValue = vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ access: 'new-access-token', refresh: 'new-refresh-token' }),
-      })
+      mockFetch(
+        { ok: true, status: 200, json: async () => ({ access: 'access-1' }) },
+        { ok: true, status: 200, json: async () => ({ access: 'access-2', refresh: 'refresh-2' }) },
+        { ok: true, status: 200, json: async () => ({ access: 'access-3', refresh: 'refresh-3' }) },
+      )
 
-      await auth.reviveToken()
+      expect(await auth.reviveToken()).toBe('access-1')
+      expect(setKeyValue).toHaveBeenCalledWith({ key: 'token', value: 'access-1', maxAge: '43200' })
+      expect(setKeyValue).toHaveBeenCalledTimes(1)
+
+      expect(await auth.reviveToken()).toBe('access-2')
+      expect(setKeyValue).toHaveBeenCalledWith({ key: 'refresh', value: 'refresh-2', maxAge: '172800' })
+
       await auth.login('user', 'pass')
-
-      const tokenWrites = setKeyValue.mock.calls
+      const tokenTtls = setKeyValue.mock.calls
         .map(([data]) => data)
-        .filter((data) => data.key === 'token')
-      expect(tokenWrites).toHaveLength(2)
-      expect(tokenWrites.map((write) => write.maxAge)).toEqual(['43200', '43200'])
+        .filter((d) => d.key === 'token')
+        .map((d) => d.maxAge)
+      expect(tokenTtls).toEqual(['43200', '43200', '43200'])
     })
 
-    it('keeps a refresh token the auth service never judged when it answers 503', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('unjudged-refresh-token')
-      const clearCookies = vi.spyOn(auth, 'clearCookies')
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 })
+    it.each([400, 401, 403, 404])('reviveToken ends session on %i', async (status) => {
+      const { auth, clearCookies, redirect } = arrangeSession()
+      mockFetch({ ok: false, status })
 
-      expect(await auth.reviveToken()).toEqual({ status: 503 })
+      expect(await auth.reviveToken()).toMatchObject({ status })
+      expect(clearCookies).toHaveBeenCalled()
+      expect(redirect).toHaveBeenCalled()
+    })
+
+    it('reviveToken ends session when 200 payload lacks access token', async () => {
+      const { auth, clearCookies, redirect } = arrangeSession()
+      mockFetch({ ok: true, status: 200, json: async () => ({}) })
+
+      expect(await auth.reviveToken()).toMatchObject({ status: 'failed' })
+      expect(clearCookies).toHaveBeenCalled()
+      expect(redirect).toHaveBeenCalled()
+    })
+
+    it.each([408, 429, 500, 502, 503])('reviveToken keeps session on retryable %i', async (status) => {
+      const { auth, clearCookies, redirect } = arrangeSession()
+      mockFetch({ ok: false, status })
+
+      expect(await auth.reviveToken()).toEqual({ status })
       expect(clearCookies).not.toHaveBeenCalled()
       expect(redirect).not.toHaveBeenCalled()
     })
-  })
 
-  // ── Session-expiry classification ─────────────────────────────────────────
+    it('reviveToken keeps session on network throw', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { auth, clearCookies, redirect } = arrangeSession()
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Load failed')))
 
-  // Terminal: the credential is gone or the server rejected it -> clear and redirect.
-  // Transient: the server or network failed -> keep the credential, never redirect.
-  describe('failure classification', () => {
-    function arrangeWithRefreshToken() {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+      expect(await auth.reviveToken()).toMatchObject({ status: 'failed' })
+      expect(clearCookies).not.toHaveBeenCalled()
+      expect(redirect).not.toHaveBeenCalled()
+    })
+
+    it('verifyToken succeeds on 200, revives on 401/missing/empty access token, and ends session without refresh', async () => {
+      const { auth, clearCookies, redirect } = arrangeSession()
+      mockFetch({ ok: true, status: 200 })
+      expect(await auth.verifyToken()).toEqual({ status: 'ok' })
+
+      // 401 triggers reviveToken (success and failure paths)
+      mockFetch(
+        { ok: false, status: 401 },
+        { ok: true, status: 200, json: async () => ({ access: 'revived' }) },
+      )
+      vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
+      expect(await auth.verifyToken()).toEqual({ status: 'ok' })
+
+      mockFetch({ ok: false, status: 401 }, { ok: false, status: 401 })
+      expect(await auth.verifyToken()).toEqual({ status: 401 })
+
+      // Missing access token with live refresh revives cleanly
+      vi.spyOn(auth, 'isKeyPresent')
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true)
+      mockFetch({ ok: true, status: 200, json: async () => ({ access: 'from-missing' }) })
+      expect(await auth.verifyToken()).toEqual({ status: 'ok' })
+
+      // Empty access token next to live refresh revives instead of destroying refresh
+      clearCookies.mockClear()
+      redirect.mockClear()
       vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('stored-credential')
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      return { auth, clearCookies, redirect }
-    }
+      vi.spyOn(auth, 'getKeyValue')
+        .mockResolvedValueOnce('')
+        .mockResolvedValue('live-refresh-token')
+      mockFetch({ ok: true, status: 200, json: async () => ({ access: 'from-empty' }) })
+      expect(await auth.verifyToken()).toEqual({ status: 'ok' })
+      expect(clearCookies).not.toHaveBeenCalled()
+      expect(redirect).not.toHaveBeenCalled()
 
-    describe('reviveToken', () => {
-      it.each([401, 403, 404])(
-        'ends the session when the refresh endpoint answers %i',
-        async (status) => {
-          const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-          global.fetch = vi.fn().mockResolvedValue({ ok: false, status })
-
-          expect(await auth.reviveToken()).toMatchObject({ status })
-          expect(clearCookies).toHaveBeenCalled()
-          expect(redirect).toHaveBeenCalled()
-        }
-      )
-
-      it('ends the session when a 200 refresh carries no access token', async () => {
-        const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-        global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({}) })
-
-        expect(await auth.reviveToken()).toMatchObject({ status: 'failed' })
-        expect(clearCookies).toHaveBeenCalled()
-        expect(redirect).toHaveBeenCalled()
-      })
-
-      it.each([429, 500, 502, 503])(
-        'keeps the session when the refresh endpoint answers %i',
-        async (status) => {
-          const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-          global.fetch = vi.fn().mockResolvedValue({ ok: false, status })
-
-          expect(await auth.reviveToken()).toEqual({ status })
-          expect(clearCookies).not.toHaveBeenCalled()
-          expect(redirect).not.toHaveBeenCalled()
-        }
-      )
-
-      it('keeps the session when the refresh call throws', async () => {
-        const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-        global.fetch = vi.fn().mockRejectedValue(new TypeError('Load failed'))
-
-        expect(await auth.reviveToken()).toMatchObject({ status: 'failed' })
-        expect(clearCookies).not.toHaveBeenCalled()
-        expect(redirect).not.toHaveBeenCalled()
-      })
+      // No refresh token ends session
+      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
+      expect(await auth.verifyToken()).toMatchObject({ status: 'failed' })
+      expect(clearCookies).toHaveBeenCalled()
+      expect(redirect).toHaveBeenCalled()
     })
 
-    describe('verifyToken', () => {
-      it('ends the session when no refresh token is present', async () => {
-        Auth.initialize(baseConfig)
-        const auth = Auth.getInstance()
-        vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-        const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-        const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
+    it.each([400, 403, 404])('verifyToken ends session on %i', async (status) => {
+      const { auth, clearCookies, redirect } = arrangeSession()
+      mockFetch({ ok: false, status })
 
-        expect(await auth.verifyToken()).toMatchObject({ status: 'failed' })
-        expect(clearCookies).toHaveBeenCalled()
-        expect(redirect).toHaveBeenCalled()
-      })
-
-      it.each([403, 404])(
-        'ends the session when verification answers %i',
-        async (status) => {
-          const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-          global.fetch = vi.fn().mockResolvedValue({ ok: false, status })
-
-          expect(await auth.verifyToken()).toMatchObject({ status })
-          expect(clearCookies).toHaveBeenCalled()
-          expect(redirect).toHaveBeenCalled()
-        }
-      )
-
-      it.each([429, 503])(
-        'keeps the session when verification answers %i',
-        async (status) => {
-          const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-          global.fetch = vi.fn().mockResolvedValue({ ok: false, status })
-
-          expect(await auth.verifyToken()).toEqual({ status })
-          expect(clearCookies).not.toHaveBeenCalled()
-          expect(redirect).not.toHaveBeenCalled()
-        }
-      )
-
-      it('keeps the session when the verify call throws', async () => {
-        const { auth, clearCookies, redirect } = arrangeWithRefreshToken()
-        global.fetch = vi.fn().mockRejectedValue(new TypeError('Load failed'))
-
-        expect(await auth.verifyToken()).toMatchObject({ status: 'failed' })
-        expect(clearCookies).not.toHaveBeenCalled()
-        expect(redirect).not.toHaveBeenCalled()
-      })
-
-      // An empty access-token cookie next to a live refresh token is a revivable state,
-      // not a reason to destroy the refresh token.
-      it('revives an empty access token instead of clearing the refresh token', async () => {
-        Auth.initialize(baseConfig)
-        const auth = Auth.getInstance()
-        vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-        vi.spyOn(auth, 'getKeyValue')
-          .mockResolvedValueOnce('')
-          .mockResolvedValue('live-refresh-token')
-        vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-        const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-        const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-        global.fetch = vi.fn().mockResolvedValue({
-          ok: true,
-          status: 200,
-          json: async () => ({ access: 'new-access-token' }),
-        })
-
-        expect(await auth.verifyToken()).toEqual({ status: 'ok' })
-        expect(clearCookies).not.toHaveBeenCalled()
-        expect(redirect).not.toHaveBeenCalled()
-      })
+      expect(await auth.verifyToken()).toMatchObject({ status })
+      expect(clearCookies).toHaveBeenCalled()
+      expect(redirect).toHaveBeenCalled()
     })
 
-    // The reported bug: the refresh cookie ages out, getUser() answers null without ever
-    // calling /auth/me/, and the app renders "No Permission" because no 401 can arrive.
-    describe('expired browser session', () => {
-      it('redirects to login instead of resolving a user with no permissions', async () => {
-        Auth.initialize(baseConfig)
-        const auth = Auth.getInstance()
-        vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-        const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-        const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-        global.fetch = vi.fn()
+    it.each([429, 503])('verifyToken keeps session on retryable %i', async (status) => {
+      const { auth, clearCookies, redirect } = arrangeSession()
+      mockFetch({ ok: false, status })
 
-        expect(await auth.getUser()).toBeNull()
-        expect(await auth.getPermissions()).toBeUndefined()
-        expect(global.fetch).not.toHaveBeenCalled()
-        expect(clearCookies).toHaveBeenCalled()
-        expect(redirect).toHaveBeenCalled()
-      })
+      expect(await auth.verifyToken()).toEqual({ status })
+      expect(clearCookies).not.toHaveBeenCalled()
+      expect(redirect).not.toHaveBeenCalled()
+    })
+
+    it('verifyToken keeps session on network throw', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { auth, clearCookies, redirect } = arrangeSession()
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Load failed')))
+
+      expect(await auth.verifyToken()).toMatchObject({ status: 'failed' })
+      expect(clearCookies).not.toHaveBeenCalled()
+      expect(redirect).not.toHaveBeenCalled()
+    })
+
+    // Expired refresh cookie: getUser/getPermissions must redirect rather than silently returning no permissions.
+    it('redirects to login on expired browser session without calling /auth/me/', async () => {
+      const { auth, clearCookies, redirect } = arrangeSession({}, null)
+      const fetchMock = mockFetch()
+
+      expect(await auth.getUser()).toBeNull()
+      expect(await auth.getPermissions()).toBeUndefined()
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(clearCookies).toHaveBeenCalled()
+      expect(redirect).toHaveBeenCalled()
     })
   })
 
-  // ── Auth actions ──────────────────────────────────────────────────────────
+  // ── Cookie omission & single-attempt POST call sites ──────────────────────
 
-  // ── Cookie policy ─────────────────────────────────────────────────────────
-
-  describe('cookie policy', () => {
-    function stubFetch() {
+  describe('transport policies (credentials omit & single-attempt POSTs)', () => {
+    it.each([
+      ['login', async (auth: Auth) => auth.login('user', 'pass')],
+      ['reviveToken', async (auth: Auth) => auth.reviveToken()],
+      ['verifyToken', async (auth: Auth) => auth.verifyToken()],
+      ['getToken verify', async (auth: Auth) => auth.getToken()],
+      ['logout revoke', async (auth: Auth) => auth.logout()],
+    ])('omits ambient cookies on %s', async (_, run) => {
+      const auth = initAuth({ LOGOUT_ENDPOINT: '/auth/logout/' })
+      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
+      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('tok')
+      vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
+      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
+      vi.spyOn(auth, 'redirectToSourcePage').mockReturnValue(undefined)
+      vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
       const fetchMock = vi.fn().mockResolvedValue({
         status: 200,
         ok: true,
         json: async () => ({ access: 'access-tok', refresh: 'refresh-tok' }),
       })
-      global.fetch = fetchMock
-      return fetchMock
-    }
+      vi.stubGlobal('fetch', fetchMock)
 
-    function expectEveryCallOmitsCookies(fetchMock: ReturnType<typeof vi.fn>) {
-      expect(fetchMock.mock.calls.length).toBeGreaterThan(0)
+      await run(auth)
+      expect(fetchMock).toHaveBeenCalled()
       for (const [, init] of fetchMock.mock.calls) {
         expect(init).toMatchObject({ credentials: 'omit' })
       }
-    }
-
-    it('omits credentials when obtaining tokens', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-      vi.spyOn(auth, 'redirectToSourcePage').mockReturnValue(undefined)
-      const fetchMock = stubFetch()
-
-      await auth.login('user', 'pass')
-
-      expectEveryCallOmitsCookies(fetchMock)
     })
 
-    it('omits credentials when refreshing', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('refresh-tok')
+    it.each([
+      ['login', async (auth: Auth) => auth.login('user', 'pass')],
+      ['reviveToken', async (auth: Auth) => auth.reviveToken()],
+      ['verifyToken', async (auth: Auth) => auth.verifyToken()],
+    ])('never auto-retries POST call site %s on 503', async (_, run) => {
+      const auth = initAuth()
       vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-      const fetchMock = stubFetch()
+      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('tok')
+      const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 503 })
+      vi.stubGlobal('fetch', fetchMock)
 
-      await auth.reviveToken()
-
-      expectEveryCallOmitsCookies(fetchMock)
-    })
-
-    it('omits credentials when verifying', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('access-tok')
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      const fetchMock = stubFetch()
-
-      await auth.verifyToken()
-
-      expectEveryCallOmitsCookies(fetchMock)
-    })
-
-    it('omits credentials when revoking on logout', async () => {
-      Auth.initialize({ ...baseConfig, LOGOUT_ENDPOINT: '/auth/logout/' })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('access-tok')
-      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      const fetchMock = stubFetch()
-
-      await auth.logout()
-
-      expectEveryCallOmitsCookies(fetchMock)
+      await run(auth)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
     })
   })
 
-  describe('login', () => {
-    it('sets token cookies and returns true on success', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      const setKeyValue = vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
-      vi.spyOn(auth, 'redirectToSourcePage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({
-        status: 200,
-        ok: true,
-        json: async () => ({ access: 'access-tok', refresh: 'refresh-tok' }),
-      })
+  // ── Login & Logout ────────────────────────────────────────────────────────
 
-      expect(await auth.login('user', 'pass')).toBe(true)
-      expect(setKeyValue).toHaveBeenCalledWith(
-        expect.objectContaining({ key: 'token', value: 'access-tok' })
-      )
-      expect(setKeyValue).toHaveBeenCalledWith(
-        expect.objectContaining({ key: 'refresh', value: 'refresh-tok' })
-      )
-    })
-
-    it('invalidates the previous account cache before storing a new login', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      const stored = new Map([['token', 'old-token']])
+  describe('login and logout', () => {
+    it('stores credentials, invalidates previous account cache, and revokes previous session on login', async () => {
+      const auth = initAuth({ LOGOUT_ENDPOINT: '/auth/logout/' })
+      const stored = new Map([
+        ['token', 'old-token'],
+        ['refresh', 'old-refresh'],
+      ])
       vi.spyOn(auth, 'getToken').mockImplementation(async () => stored.get('token') ?? null)
       vi.spyOn(auth, 'getKeyValue').mockImplementation(async (key) => stored.get(key) ?? null)
       vi.spyOn(auth, 'setKeyValue').mockImplementation(async ({ key, value }) => {
         stored.set(key, value)
       })
       vi.spyOn(auth, 'redirectToSourcePage').mockReturnValue(undefined)
-      global.fetch = vi.fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ id: 1, username: 'old-account' }),
-        })
-        .mockResolvedValueOnce({
-          status: 200,
-          ok: true,
-          json: async () => ({ access: 'new-access', refresh: 'new-refresh' }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ id: 2, username: 'new-account' }),
-        })
+      const fetchMock = mockFetch(
+        { ok: true, json: async () => ({ id: 1, username: 'old-account' }) },
+        { status: 200, ok: true, json: async () => ({ access: 'new-access', refresh: 'new-refresh' }) },
+        { status: 200, ok: true },
+        { ok: true, json: async () => ({ id: 2, username: 'new-account' }) },
+      )
 
       expect(await auth.getUser()).toMatchObject({ id: 1 })
       expect(await auth.login('new-account', 'password')).toBe(true)
+      expect(stored.get('token')).toBe('new-access')
+      expect(stored.get('refresh')).toBe('new-refresh')
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://auth.example.com/auth/logout/',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({ Authorization: 'Bearer old-token' }),
+          body: JSON.stringify({ refresh: 'old-refresh' }),
+        }),
+      )
       expect(await auth.getUser()).toMatchObject({ id: 2 })
     })
 
-    it('returns false when response is missing the refresh token', async () => {
-      Auth.initialize(baseConfig)
-      global.fetch = vi.fn().mockResolvedValue({
-        status: 200,
-        ok: true,
-        json: async () => ({ access: 'access-tok' }),
-      })
+    it('returns false and clears cookies on missing refresh/access or network failure during login', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const auth = initAuth()
+      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
 
-      expect(await Auth.getInstance().login('user', 'pass')).toBe(false)
+      mockFetch({ status: 200, ok: true, json: async () => ({ access: 'only-access' }) })
+      expect(await auth.login('u', 'p')).toBe(false)
+      expect(clearCookies).toHaveBeenCalledTimes(1)
+
+      mockFetch({ status: 200, ok: true, json: async () => ({ refresh: 'only-refresh' }) })
+      expect(await auth.login('u', 'p')).toBe(false)
+
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+      expect(await auth.login('u', 'p')).toBe(false)
+      expect(clearCookies).toHaveBeenCalledTimes(2)
     })
-  })
 
-  describe('logout', () => {
-    it('clears storage then redirects', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+    it('re-arms redirect de-duplication after a successful login', async () => {
+      const onLogout = vi.fn()
+      const auth = initAuth({ ON_LOGOUT: onLogout })
+      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
+      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
+      vi.spyOn(auth, 'setKeyValue').mockResolvedValue(undefined)
+      vi.spyOn(auth, 'redirectToSourcePage').mockReturnValue(undefined)
+      mockFetch({ status: 200, ok: true, json: async () => ({ access: 'a', refresh: 'r' }) })
+
+      await auth.getToken()
+      expect(onLogout).toHaveBeenCalledTimes(1)
+
+      expect(await auth.login('u', 'p')).toBe(true)
+      await auth.getToken()
+      expect(onLogout).toHaveBeenCalledTimes(2)
+    })
+
+    it('logout clears local state, best-effort revokes server session, and tolerates errors', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const auth = initAuth({ LOGOUT_ENDPOINT: '/auth/logout/' })
+      const getKeyValue = vi.spyOn(auth, 'getKeyValue')
       const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
       const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
 
+      // Configured endpoint + stored tokens -> POST revoke
+      getKeyValue.mockResolvedValueOnce('access-token').mockResolvedValueOnce('refresh-token')
+      const okFetch = mockFetch({ ok: true, status: 200 })
       await auth.logout()
-      expect(clearCookies).toHaveBeenCalled()
-      expect(redirect).toHaveBeenCalled()
-    })
-
-    it('revokes the server session when an endpoint is configured', async () => {
-      Auth.initialize({ ...baseConfig, LOGOUT_ENDPOINT: '/auth/logout/' })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getKeyValue')
-        .mockResolvedValueOnce('access-token')
-        .mockResolvedValueOnce('refresh-token')
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200 })
-
-      await auth.logout()
-
-      expect(global.fetch).toHaveBeenCalledWith(
+      expect(okFetch).toHaveBeenCalledWith(
         'https://auth.example.com/auth/logout/',
         expect.objectContaining({
           method: 'POST',
           headers: expect.objectContaining({ Authorization: 'Bearer access-token' }),
           body: JSON.stringify({ refresh: 'refresh-token' }),
-        })
+        }),
       )
-      expect(clearCookies).toHaveBeenCalled()
-    })
+      expect(clearCookies).toHaveBeenCalledTimes(1)
+      expect(redirect).toHaveBeenCalledTimes(1)
 
-    it('still clears local state when server revocation fails', async () => {
-      Auth.initialize({ ...baseConfig, LOGOUT_ENDPOINT: '/auth/logout/' })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getKeyValue')
-        .mockResolvedValueOnce('access-token')
-        .mockResolvedValueOnce('refresh-token')
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockRejectedValue(new TypeError('offline'))
-
+      // Network failure on revoke -> still clears & redirects
+      getKeyValue.mockResolvedValueOnce('access-token').mockResolvedValueOnce('refresh-token')
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
       await expect(auth.logout()).resolves.toBeUndefined()
-      expect(clearCookies).toHaveBeenCalled()
+      expect(clearCookies).toHaveBeenCalledTimes(2)
+
+      // Storage error + no tokens -> skips revoke fetch, still clears & redirects
+      getKeyValue.mockRejectedValueOnce(new Error('storage broken'))
+      const unusedFetch = mockFetch()
+      await expect(auth.logout()).resolves.toBeUndefined()
+      expect(unusedFetch).not.toHaveBeenCalled()
+      expect(clearCookies).toHaveBeenCalledTimes(3)
+      expect(redirect).toHaveBeenCalledTimes(3)
     })
   })
 
-  describe('redirects', () => {
-    it('includes continue when the current app URL matches the configured app domain', () => {
-      Auth.initialize(baseConfig)
-      const locationMock = stubLocation('https://app.example.com/workspace?tab=1')
+  // ── Redirects & isLoggedIn ────────────────────────────────────────────────
 
-      Auth.getInstance().redirectToLoginPage()
-
-      const redirected = new URL(locationMock.href)
+  describe('redirects and isLoggedIn', () => {
+    it('appends continue only for matching app domain and never loops on login page', async () => {
+      const auth = initAuth()
+      const appLoc = stubLocation('https://app.example.com/workspace?tab=1')
+      auth.redirectToLoginPage()
+      const redirected = new URL(appLoc.href)
       expect(redirected.origin + redirected.pathname).toBe('https://auth.example.com/login')
-      expect(redirected.searchParams.get('continue')).toBe(
-        'https://app.example.com/workspace?tab=1'
+      expect(redirected.searchParams.get('continue')).toBe('https://app.example.com/workspace?tab=1')
+
+      Auth.reset()
+      const deepAuth = initAuth()
+      const deepLoc = stubLocation('https://deep.app.example.com/workspace')
+      deepAuth.redirectToLoginPage()
+      expect(new URL(deepLoc.href).searchParams.has('continue')).toBe(false)
+
+      // Already on login page (with query or trailing slash mismatch) -> no-op
+      Auth.reset()
+      const loginAuth = initAuth()
+      vi.spyOn(loginAuth, 'isKeyPresent').mockResolvedValue(false)
+      vi.spyOn(loginAuth, 'clearCookies').mockResolvedValue(undefined)
+      const samePage = stubLocationRecordingHref(
+        'https://auth.example.com/login?continue=https%3A%2F%2Fapp.example.com%2Fhome',
       )
+      expect(await loginAuth.getToken()).toBeNull()
+      expect(samePage).toEqual([])
+
+      Auth.reset()
+      const rootLoginAuth = initAuth({ LOGIN_PAGE_URL: 'https://example.com/', CURRENT_APP_DOMAIN: 'example.com' })
+      vi.spyOn(rootLoginAuth, 'isKeyPresent').mockResolvedValue(false)
+      vi.spyOn(rootLoginAuth, 'clearCookies').mockResolvedValue(undefined)
+      const rootPage = stubLocationRecordingHref('https://example.com')
+      expect(await rootLoginAuth.getUser()).toBeNull()
+      expect(rootPage).toEqual([])
     })
 
-    it('omits continue when the current URL is deeper than one subdomain under the base domain', () => {
-      Auth.initialize(baseConfig)
-      const locationMock = stubLocation('https://deep.app.example.com/workspace')
-
-      Auth.getInstance().redirectToLoginPage()
-
-      const redirected = new URL(locationMock.href)
-      expect(redirected.origin + redirected.pathname).toBe('https://auth.example.com/login')
-      expect(redirected.searchParams.has('continue')).toBe(false)
-    })
-
-    // universal-login points LOGIN_PAGE_URL at itself and sets no ON_LOGOUT, so an
-    // unconditional redirect would bounce it against its own URL forever.
-    it('does not redirect when the login page is the page already showing', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      const assignments = stubLocationRecordingHref(
-        'https://auth.example.com/login?continue=https%3A%2F%2Fapp.example.com%2Fhome'
-      )
-
-      expect(await auth.getToken()).toBeNull()
-
-      expect(assignments).toEqual([])
-    })
-
-    it('matches the login page regardless of a trailing slash', async () => {
-      // The login app served from its own root, as universal-login is.
-      Auth.initialize({
-        ...baseConfig,
-        LOGIN_PAGE_URL: 'https://example.com/',
-        CURRENT_APP_DOMAIN: 'example.com',
-      })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      const assignments = stubLocationRecordingHref('https://example.com')
-
-      expect(await auth.getUser()).toBeNull()
-
-      expect(assignments).toEqual([])
-    })
-
-    it('redirects once when concurrent callers all find the session gone', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+    it('deduplicates concurrent expiry redirects, allows explicit logout, and preserves post-login navigation', async () => {
+      const auth = initAuth()
       vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
       vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
       const assignments = stubLocationRecordingHref('https://app.example.com/workspace')
 
       await Promise.all([auth.getToken(), auth.getUser(), auth.getPermissions()])
-
       expect(assignments).toHaveLength(1)
-      const redirected = new URL(assignments[0])
-      expect(redirected.origin + redirected.pathname).toBe('https://auth.example.com/login')
-      expect(redirected.searchParams.get('continue')).toBe('https://app.example.com/workspace')
-    })
+      expect(new URL(assignments[0]).searchParams.get('continue')).toBe(
+        'https://app.example.com/workspace',
+      )
 
-    it('calls ON_LOGOUT once for concurrent callers', async () => {
-      const onLogout = vi.fn()
-      Auth.initialize({ ...baseConfig, ON_LOGOUT: onLogout })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-
-      await Promise.all([auth.getToken(), auth.getUser()])
-
-      expect(onLogout).toHaveBeenCalledTimes(1)
-    })
-
-    // ON_LOGOUT does not navigate, so the instance outlives an expiry redirect and its
-    // de-duplication flag must not swallow the user asking to log out.
-    it('honours an explicit logout after a session-expiry redirect', async () => {
-      const onLogout = vi.fn()
-      Auth.initialize({ ...baseConfig, ON_LOGOUT: onLogout })
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-
-      await auth.getToken()
-      expect(onLogout).toHaveBeenCalledTimes(1)
-
-      await auth.logout()
-
-      expect(onLogout).toHaveBeenCalledTimes(2)
-      expect(clearCookies).toHaveBeenCalledTimes(2)
-    })
-
-    it('does not let an expiry redirect suppress the post-login navigation', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(false)
-      vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      const locationMock = stubLocation('https://app.example.com/workspace')
-
-      await auth.getToken()
+      // Expiry redirect must not suppress post-login redirectToSourcePage
+      const loc = stubLocation('https://app.example.com/workspace')
       auth.redirectToSourcePage()
+      expect(loc.replace).toHaveBeenCalledWith('https://app.example.com')
 
-      expect(locationMock.replace).toHaveBeenCalledWith('https://app.example.com')
+      // ON_LOGOUT deduplicates concurrent expiries but still fires on explicit logout()
+      Auth.reset()
+      const onLogout = vi.fn()
+      const cbAuth = initAuth({ ON_LOGOUT: onLogout })
+      vi.spyOn(cbAuth, 'isKeyPresent').mockResolvedValue(false)
+      const clearCookies = vi.spyOn(cbAuth, 'clearCookies').mockResolvedValue(undefined)
+
+      await Promise.all([cbAuth.getToken(), cbAuth.getUser()])
+      expect(onLogout).toHaveBeenCalledTimes(1)
+
+      await cbAuth.logout()
+      expect(onLogout).toHaveBeenCalledTimes(2)
+      expect(clearCookies).toHaveBeenCalled()
     })
 
-    it('redirects to a validated continue URL on the base domain', () => {
-      Auth.initialize(baseConfig)
-      const locationMock = stubLocation('https://auth.example.com/login?continue=https%3A%2F%2Fexample.com%2Fhome')
-
-      Auth.getInstance().redirectToSourcePage()
-
-      expect(locationMock.replace).toHaveBeenCalledWith('https://example.com/home')
-    })
-
-    it('redirects to a validated continue URL on a single-level subdomain', () => {
-      Auth.initialize(baseConfig)
-      const locationMock = stubLocation('https://auth.example.com/login?continue=https%3A%2F%2Fuser.example.com%2Fhome')
-
-      Auth.getInstance().redirectToSourcePage()
-
-      expect(locationMock.replace).toHaveBeenCalledWith('https://user.example.com/home')
-    })
-
-    it('falls back to launchpad when continue points to a deeper subdomain', () => {
-      Auth.initialize(baseConfig)
-      const locationMock = stubLocation(
-        'https://auth.example.com/login?continue=https%3A%2F%2Fdeep.app.example.com%2Fhome'
+    it.each([
+      ['base domain', 'https://example.com/home', 'https://example.com/home'],
+      ['single-level subdomain', 'https://user.example.com/home', 'https://user.example.com/home'],
+      ['deeper subdomain rejected', 'https://deep.app.example.com/home', 'https://app.example.com'],
+      ['non-https scheme rejected', 'http://app.example.com/home', 'https://app.example.com'],
+      ['embedded credentials rejected', 'https://user:pass@app.example.com/home', 'https://app.example.com'],
+      ['foreign domain rejected', 'https://evil.com/phish', 'https://app.example.com'],
+      ['malformed URL rejected', 'not-a-valid-url', 'https://app.example.com'],
+    ])('redirectToSourcePage validates continue URL (%s)', (_, continueUrl, expected) => {
+      const auth = initAuth()
+      const loc = stubLocation(
+        `https://auth.example.com/login?continue=${encodeURIComponent(continueUrl)}`,
       )
-
-      Auth.getInstance().redirectToSourcePage()
-
-      expect(locationMock.replace).toHaveBeenCalledWith('https://app.example.com')
+      auth.redirectToSourcePage()
+      expect(loc.replace).toHaveBeenCalledWith(expected)
     })
 
-    it('falls back to launchpad when continue uses a non-https scheme', () => {
-      Auth.initialize(baseConfig)
-      const locationMock = stubLocation(
-        'https://auth.example.com/login?continue=http%3A%2F%2Fapp.example.com%2Fhome'
+    it('redirectToSourcePage invokes ON_LOGIN callback when configured', () => {
+      const onLogin = vi.fn()
+      initAuth({ ON_LOGIN: onLogin }).redirectToSourcePage()
+      expect(onLogin).toHaveBeenCalledTimes(1)
+    })
+
+    it('isLoggedIn redirects on valid/fallback continue, handles unauthenticated, native, and error states', async () => {
+      const auth = initAuth()
+      const getToken = vi.spyOn(auth, 'getToken')
+
+      getToken.mockResolvedValueOnce('valid-token')
+      const validLoc = stubLocation(
+        'https://auth.example.com/login?continue=https%3A%2F%2Fapp.example.com%2Fdashboard',
       )
+      expect(await auth.isLoggedIn()).toBe(true)
+      expect(validLoc.replace).toHaveBeenCalledWith('https://app.example.com/dashboard')
 
-      Auth.getInstance().redirectToSourcePage()
+      getToken.mockResolvedValueOnce('valid-token')
+      const evilLoc = stubLocation(
+        'https://auth.example.com/login?continue=https%3A%2F%2Fevil.com%2Fphish',
+      )
+      expect(await auth.isLoggedIn()).toBe(true)
+      expect(evilLoc.replace).toHaveBeenCalledWith('https://app.example.com')
 
-      expect(locationMock.replace).toHaveBeenCalledWith('https://app.example.com')
+      getToken.mockResolvedValueOnce(null)
+      expect(await auth.isLoggedIn()).toBe(false)
+
+      getToken.mockRejectedValueOnce(new Error('boom'))
+      await expect(auth.isLoggedIn()).rejects.toThrow('Unable to check login status')
+
+      Auth.reset()
+      const nativeAuth = initAuth({ NATIVE_PLATFORM: true })
+      vi.spyOn(nativeAuth, 'getToken').mockResolvedValue('valid-token')
+      const nativeLoc = stubLocation('https://auth.example.com/login')
+      expect(await nativeAuth.isLoggedIn()).toBe(true)
+      expect(nativeLoc.replace).not.toHaveBeenCalled()
     })
   })
 
-  // ── isLoggedIn redirect ───────────────────────────────────────────────────
+  // ── User info, retries & permissions ──────────────────────────────────────
 
-  describe('isLoggedIn', () => {
-    it('redirects to a validated continue URL when already logged in', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      const locationMock = stubLocation(
-        'https://auth.example.com/login?continue=https%3A%2F%2Fapp.example.com%2Fdashboard'
-      )
-
-      await auth.isLoggedIn()
-
-      expect(locationMock.replace).toHaveBeenCalledWith('https://app.example.com/dashboard')
-    })
-
-    it('falls back to launchpad when continue is on a foreign domain', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      const locationMock = stubLocation(
-        'https://auth.example.com/login?continue=https%3A%2F%2Fevil.com%2Fphish'
-      )
-
-      await auth.isLoggedIn()
-
-      expect(locationMock.replace).toHaveBeenCalledWith('https://app.example.com')
-    })
-  })
-
-  // ── User info ─────────────────────────────────────────────────────────────
-
-  describe('getUser', () => {
+  describe('getUser and retries', () => {
     function withStoredCredential(onLogout = vi.fn()) {
-      Auth.initialize({ ...baseConfig, ON_LOGOUT: onLogout })
-      const auth = Auth.getInstance()
+      const auth = initAuth({ ON_LOGOUT: onLogout })
       let storedToken: string | null = 'alpha-access'
       vi.spyOn(auth, 'isKeyPresent').mockImplementation(async (key) => key === 'token' && !!storedToken)
-      vi.spyOn(auth, 'getKeyValue').mockImplementation(async (key) => key === 'token' ? storedToken : null)
+      vi.spyOn(auth, 'getKeyValue').mockImplementation(async (key) => (key === 'token' ? storedToken : null))
       return { auth, onLogout, storeToken: (next: string | null) => { storedToken = next } }
     }
 
-    it.each([200, 401])('discards a former account’s delayed %s after the replacement is verified', async (status) => {
+    it.each([200, 401])('discards a former account delayed %i response after replacement is verified', async (status) => {
       const { auth, onLogout, storeToken } = withStoredCredential()
       const clear = vi.spyOn(auth, 'clearCookies')
-      const started = deferred<void>()
+      const started = deferred()
       const former = deferred<Response>()
       const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         if (String(input).endsWith(baseConfig.VERIFY_ENDPOINT)) return new Response(null, { status: 200 })
@@ -1034,27 +781,24 @@ describe('Auth', () => {
       await expect(auth.getUser()).resolves.toEqual({ id: 2, organization_id: 202 })
 
       former.resolve(Response.json({ id: 1, organization_id: 101 }, { status }))
-      const stale = await pending
+      await expect(pending).resolves.toBeNull()
       expect(clear).not.toHaveBeenCalled()
       expect(onLogout).not.toHaveBeenCalled()
       await expect(auth.getUser()).resolves.toEqual({ id: 2, organization_id: 202 })
-      expect(stale).toBeNull()
       expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith('/auth/me/'))).toHaveLength(2)
     })
 
-    it('discards a body that finishes decoding after a cookie hop, even before another verification', async () => {
+    it('discards a decoded body after a cookie hop before another verification', async () => {
       const { auth, storeToken } = withStoredCredential()
-      const started = deferred<void>()
+      const started = deferred()
       const body = deferred<{ id: number }>()
-      vi.stubGlobal('fetch', vi.fn()
-        .mockResolvedValueOnce(new Response(null, { status: 200 }))
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => {
-            started.resolve()
-            return body.promise
-          },
-        }))
+      mockFetch(new Response(null, { status: 200 }), {
+        ok: true,
+        json: () => {
+          started.resolve()
+          return body.promise
+        },
+      })
 
       const pending = auth.getUser()
       await started.promise
@@ -1063,287 +807,160 @@ describe('Auth', () => {
       await expect(pending).resolves.toBeNull()
     })
 
-    it('returns and caches data while the verified stored bearer stays current', async () => {
-      const { auth } = withStoredCredential()
-      const started = deferred<void>()
-      const result = deferred<Response>()
-      const fetcher = vi.fn()
-        .mockResolvedValueOnce(new Response(null, { status: 200 }))
-        .mockImplementationOnce(() => {
-          started.resolve()
-          return result.promise
-        })
-      vi.stubGlobal('fetch', fetcher)
-
-      const pending = auth.getUser()
-      await started.promise
-      result.resolve(Response.json({ id: 1 }))
-      await expect(pending).resolves.toEqual({ id: 1 })
-      await expect(auth.getUser()).resolves.toEqual({ id: 1 })
-      expect(fetcher).toHaveBeenCalledTimes(2)
-    })
-
-    it('fetches user from the API and returns data', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ id: 1, username: 'testuser' }),
-      })
-
-      expect(await auth.getUser()).toEqual({ id: 1, username: 'testuser' })
-    })
-
-    it('returns cached user on subsequent calls within cache window', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ id: 1 }),
-      })
-
-      await auth.getUser()
-      await auth.getUser()
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('does not return the previous account when shared storage changes', async () => {
+    it('caches user within window, refetches after expiry or shared-storage token change', async () => {
       const { auth, storeToken } = withStoredCredential()
-      global.fetch = vi.fn()
-        .mockResolvedValueOnce({ ok: true, status: 200 })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ id: 1, username: 'first-account' }),
-        })
-        .mockResolvedValueOnce({ ok: true, status: 200 })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ id: 2, username: 'second-account' }),
-        })
+      let now = 10_000
+      vi.spyOn(Date, 'now').mockImplementation(() => now)
+      const fetcher = mockFetch(
+        new Response(null, { status: 200 }),
+        { ok: true, json: async () => ({ id: 1, username: 'first' }) },
+        new Response(null, { status: 200 }),
+        { ok: true, json: async () => ({ id: 1, username: 'refreshed' }) },
+        new Response(null, { status: 200 }),
+        { ok: true, json: async () => ({ id: 2, username: 'second' }) },
+      )
 
-      expect(await auth.getUser()).toMatchObject({ id: 1 })
+      await expect(auth.getUser()).resolves.toEqual({ id: 1, username: 'first' })
+      await expect(auth.getUser()).resolves.toEqual({ id: 1, username: 'first' })
+      expect(fetcher).toHaveBeenCalledTimes(2)
+
+      now += 61_000
+      await expect(auth.getUser()).resolves.toEqual({ id: 1, username: 'refreshed' })
+      expect(fetcher).toHaveBeenCalledTimes(4)
+
       storeToken('beta-access')
-      expect(await auth.getUser()).toMatchObject({ id: 2 })
+      await expect(auth.getUser()).resolves.toEqual({ id: 2, username: 'second' })
+      expect(fetcher).toHaveBeenCalledTimes(6)
     })
 
-    it('propagates a 403 (permission denied) without redirecting or clearing cookies', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+    it('handles 403 without redirecting/retrying and 401 by clearing and redirecting once', async () => {
+      const auth = initAuth()
       vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
       const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
       const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403 })
 
+      const forbiddenFetch = vi.fn().mockResolvedValue({ ok: false, status: 403 })
+      vi.stubGlobal('fetch', forbiddenFetch)
       expect(await auth.getUser()).toBeNull()
-      expect(redirect).not.toHaveBeenCalled()
-      expect(clearCookies).not.toHaveBeenCalled()
-      // 403 is a deterministic, non-retryable failure - only one attempt.
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('propagates a 5xx without redirecting to login, after exhausting retries', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 })
-
-      expect(await auth.getUser()).toBeNull()
-      expect(redirect).not.toHaveBeenCalled()
-      // 1 initial attempt + 2 retries (default cap) = 3 total.
-      expect(global.fetch).toHaveBeenCalledTimes(3)
-    })
-
-    it('retries a transient 500 then succeeds', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      global.fetch = vi.fn()
-        .mockResolvedValueOnce({ ok: false, status: 500 })
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1, username: 'testuser' }) })
-
-      expect(await auth.getUser()).toEqual({ id: 1, username: 'testuser' })
-      expect(global.fetch).toHaveBeenCalledTimes(2)
-    })
-
-    it('gives up after the retry cap on repeated 5xx', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 })
-
-      expect(await auth.getUser()).toBeNull()
-      expect(global.fetch).toHaveBeenCalledTimes(3)
-    })
-
-    it('retries on 429 and respects Retry-After', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      global.fetch = vi.fn()
-        .mockResolvedValueOnce({
-          ok: false,
-          status: 429,
-          headers: { get: (name: string) => (name === 'Retry-After' ? '1' : null) },
-        })
-        .mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1 }) })
-
-      expect(await auth.getUser()).toEqual({ id: 1 })
-      expect(global.fetch).toHaveBeenCalledTimes(2)
-      // Retry-After: 1 (second) -> 1000ms, bounded by the 2000ms cap.
-      expect(retrySleep).toHaveBeenCalledWith(1000)
-    })
-
-    it('does not retry a network throw with AbortError', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      global.fetch = vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' }))
-
-      expect(await auth.getUser()).toBeUndefined()
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('keeps the login redirect for a 401 (session problem)', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('stale-token')
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      const clearCookies = vi.spyOn(auth, 'clearCookies').mockResolvedValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 401 })
-
-      await auth.getUser()
-      expect(redirect).toHaveBeenCalled()
-      expect(clearCookies).toHaveBeenCalled()
-      // 401 is a deterministic, non-retryable failure - only one attempt.
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('resolves permission checks to false on 403 instead of redirecting', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
-      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403 })
-
       expect(await auth.getPermissions()).toBeUndefined()
       expect(await auth.hasPermission('tag-view')).toBe(false)
       expect(redirect).not.toHaveBeenCalled()
+      expect(clearCookies).not.toHaveBeenCalled()
+      expect(forbiddenFetch).toHaveBeenCalledTimes(3) // 1 attempt per call, no retries
+
+      const unauthFetch = mockFetch({ ok: false, status: 401 })
+      await auth.getUser()
+      expect(unauthFetch).toHaveBeenCalledTimes(1)
+      expect(clearCookies).toHaveBeenCalledTimes(1)
+      expect(redirect).toHaveBeenCalledTimes(1)
+    })
+
+    it.each([
+      ['500', async () => ({ ok: false, status: 500 })],
+      ['408', async () => ({ ok: false, status: 408 })],
+      ['network TypeError', async () => { throw new TypeError('temporary drop') }],
+    ])('retries transient %s failure and succeeds', async (_, firstAttempt) => {
+      const auth = initAuth()
+      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
+      const fetchMock = mockFetch(firstAttempt, { ok: true, json: async () => ({ id: 1 }) })
+
+      expect(await auth.getUser()).toEqual({ id: 1 })
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(retrySleep).toHaveBeenCalledTimes(1)
+    })
+
+    it('exhausts retries on repeated 503 or network error without redirecting, and skips retry on AbortError', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const auth = initAuth()
+      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
+      const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
+
+      const srvFail = vi.fn().mockResolvedValue({ ok: false, status: 503 })
+      vi.stubGlobal('fetch', srvFail)
+      expect(await auth.getUser()).toBeNull()
+      expect(srvFail).toHaveBeenCalledTimes(3)
+      expect(redirect).not.toHaveBeenCalled()
+
+      const netFail = vi.fn().mockRejectedValue(new TypeError('offline'))
+      vi.stubGlobal('fetch', netFail)
+      expect(await auth.getUser()).toBeUndefined()
+      expect(netFail).toHaveBeenCalledTimes(3)
+
+      const abortFail = vi.fn().mockRejectedValue(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+      vi.stubGlobal('fetch', abortFail)
+      expect(await auth.getUser()).toBeUndefined()
+      expect(abortFail).toHaveBeenCalledTimes(1)
+    })
+
+    it('retries on 429, honoring Retry-After seconds, capping at 2000ms, and falling back on invalid headers', async () => {
+      const auth = initAuth()
+      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
+      const resp429 = (retryAfter: string | null) => ({
+        ok: false,
+        status: 429,
+        headers: new Headers(retryAfter ? { 'Retry-After': retryAfter } : undefined),
+      })
+
+      mockFetch(resp429('1'), resp429('60'), { ok: true, json: async () => ({ id: 1 }) })
+      expect(await auth.getUser()).toEqual({ id: 1 })
+      expect(retrySleep).toHaveBeenNthCalledWith(1, 1000)
+      expect(retrySleep).toHaveBeenNthCalledWith(2, 2000)
+
+      Auth.reset()
+      retrySleep.mockClear()
+      const auth2 = initAuth()
+      vi.spyOn(auth2, 'getToken').mockResolvedValue('valid-token')
+      mockFetch(resp429('not-a-number'), { ok: true, json: async () => ({ id: 2 }) })
+      expect(await auth2.getUser()).toEqual({ id: 2 })
+      const backoffDelay = retrySleep.mock.calls[0][0] as number
+      expect(backoffDelay).toBeGreaterThanOrEqual(125)
+      expect(backoffDelay).toBeLessThanOrEqual(250)
     })
   })
 
-  describe('isSessionError', () => {
+  describe('isSessionError, permissions, and groups', () => {
     it('treats only 401 as a session error', () => {
       expect(isSessionError(401)).toBe(true)
-      expect(isSessionError(403)).toBe(false)
-      expect(isSessionError(429)).toBe(false)
-      expect(isSessionError(500)).toBe(false)
-      expect(isSessionError(200)).toBe(false)
-    })
-  })
-
-  describe('getPermissions', () => {
-    it('returns deduped permissions from groups_detailed', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getUser').mockResolvedValue({
-        groups_detailed: {
-          admin: { permissions: ['read', 'write'] },
-          viewer: { permissions: ['read'] },
-        },
-      })
-
-      expect(await auth.getPermissions()).toEqual(['read', 'write'])
+      for (const status of [200, 403, 429, 500]) {
+        expect(isSessionError(status)).toBe(false)
+      }
     })
 
-    it('returns empty array when user has no groups_detailed', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getUser').mockResolvedValue({ id: 1 })
-
-      expect(await auth.getPermissions()).toEqual([])
+    it.each([
+      ['deduped group permissions', { groups_detailed: { admin: { permissions: ['read', 'write'] }, viewer: { permissions: ['read'] } } }, ['read', 'write']],
+      ['empty when absent', { id: 1 }, []],
+      ['union of top-level and group permissions', { permissions: ['tag-view', 'gateway-config-apply'], groups_detailed: { admin: { permissions: ['tag-edit', 'tag-view'] } } }, ['tag-view', 'gateway-config-apply', 'tag-edit']],
+      ['legacy module.codename normalization', { permissions: ['Tags.tag-view', 'haystack.read'] }, ['tag-view', 'read']],
+    ])('getPermissions handles %s', async (_, user, expected) => {
+      const auth = initAuth()
+      vi.spyOn(auth, 'getUser').mockResolvedValue(user)
+      expect(await auth.getPermissions()).toEqual(expected)
     })
 
-    it('unions top-level permissions with group-derived permissions', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getUser').mockResolvedValue({
-        permissions: ['tag-view', 'gateway-config-apply'],
-        groups_detailed: { admin: { permissions: ['tag-edit', 'tag-view'] } },
-      })
-
-      // direct + group, normalized + deduped (tag-view appears in both)
-      expect(await auth.getPermissions()).toEqual(['tag-view', 'gateway-config-apply', 'tag-edit'])
-    })
-
-    it('normalises legacy module.codename entries to bare codenames', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getUser').mockResolvedValue({ permissions: ['Tags.tag-view', 'haystack.read'] })
-
-      expect(await auth.getPermissions()).toEqual(['tag-view', 'read'])
-    })
-  })
-
-  describe('hasPermission', () => {
-    it('reflects the canonical permission list', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
+    it('hasPermission, hasAnyPermission, and hasAllPermissions reflect canonical permissions', async () => {
+      const auth = initAuth()
       vi.spyOn(auth, 'getUser').mockResolvedValue({ permissions: ['tag-view', 'tag-edit'] })
 
       expect(await auth.hasPermission('tag-edit')).toBe(true)
       expect(await auth.hasPermission('tag-delete')).toBe(false)
       expect(await auth.hasAnyPermission(['nope', 'tag-view'])).toBe(true)
+      expect(await auth.hasAnyPermission(['nope'])).toBe(false)
       expect(await auth.hasAllPermissions(['tag-view', 'tag-delete'])).toBe(false)
       expect(await auth.hasAllPermissions(['tag-view', 'tag-edit'])).toBe(true)
     })
-  })
 
-  // POST call sites must never auto-retry; only the idempotent GET does.
-  describe('single-attempt POST call sites', () => {
-    it('login does not retry on a 503', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 })
+    it('getGroups returns group names, empty array when missing, and undefined when unauthenticated', async () => {
+      const auth = initAuth()
+      const getUser = vi.spyOn(auth, 'getUser')
 
-      await auth.login('user', 'pass')
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('reviveToken does not retry on a 503', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('my-refresh-token')
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 })
-
-      await auth.reviveToken()
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-
-    it('verifyToken does not retry on a 503', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'isKeyPresent').mockResolvedValue(true)
-      vi.spyOn(auth, 'getKeyValue').mockResolvedValue('stored-token')
-      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 503 })
-
-      await auth.verifyToken()
-      expect(global.fetch).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('getGroups', () => {
-    it('returns group names from groups_detailed', async () => {
-      Auth.initialize(baseConfig)
-      const auth = Auth.getInstance()
-      vi.spyOn(auth, 'getUser').mockResolvedValue({
-        groups_detailed: { admin: {}, viewer: {} },
-      })
-
+      getUser.mockResolvedValueOnce({ groups_detailed: { admin: {}, viewer: {} } })
       expect(await auth.getGroups()).toEqual(['admin', 'viewer'])
+
+      getUser.mockResolvedValueOnce({ id: 1 })
+      expect(await auth.getGroups()).toEqual([])
+
+      getUser.mockResolvedValueOnce(null)
+      expect(await auth.getGroups()).toBeUndefined()
     })
   })
 })
