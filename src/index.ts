@@ -105,6 +105,19 @@ async function fetchIdempotentWithRetry(
  */
 export type KeyVal = { key: string; value: string; maxAge?: string };
 
+/**
+ * Where a native app keeps the access and refresh tokens, see {@link AuthConfig.NATIVE_STORAGE}.
+ * AsyncStorage satisfies it; so does a small wrapper around a Keychain/Keystore store such as
+ * `expo-secure-store` (`getItemAsync`, `setItemAsync`, `deleteItemAsync`).
+ * @category Types
+ */
+export type NativeTokenStorage = {
+  /** Returns the stored value, or `null`/`undefined` when the key is absent. */
+  getItem(key: string): Promise<string | null | undefined>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+};
+
 /** Shape of an error object returned from an API response. */
 type ErrorHandler = {
   response: {
@@ -153,6 +166,13 @@ export type AuthConfig = {
   LOGOUT_ENDPOINT?: string;
   /** Set to true if running on a native platform */
   NATIVE_PLATFORM?: boolean;
+  /**
+   * Native token store, used only when `NATIVE_PLATFORM` is true. Defaults to AsyncStorage,
+   * which is unencrypted app storage that device backups include; pass a Keychain/Keystore-backed
+   * store (for example `expo-secure-store` behind {@link NativeTokenStorage}) to keep the tokens
+   * out of plain storage. Moving tokens an older build left in AsyncStorage is the app's job.
+   */
+  NATIVE_STORAGE?: NativeTokenStorage;
   /**
    * Browser migration control. `legacy-shared-cookie` (the default) preserves
    * one-point login for existing applications. Set `bff-only` only after the
@@ -234,6 +254,11 @@ class Auth {
     return this.config;
   }
 
+  /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
+  private get nativeStorage(): NativeTokenStorage {
+    return this.authConfig.NATIVE_STORAGE ?? AsyncStorage;
+  }
+
   /** Drops all in-memory state; token changes must also drop the cached user, since permissions/org membership belong to the token subject that populated it. */
   private clearSessionCache() {
     this.sessionGeneration += 1;
@@ -246,7 +271,7 @@ class Auth {
   private async clearAccessToken() {
     this.clearSessionCache();
     if (this.authConfig.NATIVE_PLATFORM) {
-      await AsyncStorage.removeItem("token");
+      await this.nativeStorage.removeItem("token");
     } else {
       Cookies.remove("token", cookieAttributes(this.authConfig));
     }
@@ -323,10 +348,10 @@ class Auth {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
       try {
-        const data = await AsyncStorage.getItem(key);
+        const data = await this.nativeStorage.getItem(key);
         return !!data;
       } catch (error) {
-        console.error("Error checking key in AsyncStorage:", error);
+        console.error("Error checking key in native storage:", error);
         return false;
       }
     } else {
@@ -344,8 +369,8 @@ class Auth {
   async getKeyValue(key: string) {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
-      const data = await AsyncStorage.getItem(key);
-      return data === undefined ? null : String(data);
+      const data = await this.nativeStorage.getItem(key);
+      return data === undefined || data === null ? null : String(data);
     } else {
       return Cookies.get(key) || null;
     }
@@ -359,7 +384,7 @@ class Auth {
   async setKeyValue(data: KeyVal) {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
-      await AsyncStorage.setItem(data.key, data.value);
+      await this.nativeStorage.setItem(data.key, data.value);
     } else {
       Cookies.set(data.key, data.value, {
         ...cookieAttributes(this.authConfig),
@@ -376,10 +401,15 @@ class Auth {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     this.clearSessionCache();
     if (this.authConfig.NATIVE_PLATFORM) {
+      const keys = ["token", "refresh"];
+      const customStorage = this.authConfig.NATIVE_STORAGE;
+      if (customStorage) {
+        await Promise.all(keys.map((key) => customStorage.removeItem(key)));
+        return;
+      }
       const nativeStorage = AsyncStorage as typeof AsyncStorage & {
         removeMany?: (keys: string[]) => Promise<void>;
       };
-      const keys = ["token", "refresh"];
       if (nativeStorage.removeMany) {
         await nativeStorage.removeMany(keys);
       } else {
@@ -1014,6 +1044,19 @@ function validateAuthConfig(config: AuthConfig) {
   ) {
     throw new Error(
       "envoy-ts-auth: BROWSER_SESSION_MODE must be legacy-shared-cookie or bff-only.",
+    );
+  }
+
+  const nativeStorage = config.NATIVE_STORAGE;
+  if (
+    nativeStorage !== undefined &&
+    (nativeStorage === null ||
+      typeof nativeStorage.getItem !== "function" ||
+      typeof nativeStorage.setItem !== "function" ||
+      typeof nativeStorage.removeItem !== "function")
+  ) {
+    throw new Error(
+      "envoy-ts-auth: NATIVE_STORAGE must provide getItem, setItem and removeItem.",
     );
   }
 

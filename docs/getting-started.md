@@ -67,3 +67,20 @@ const permissions = await auth.getPermissions();
 ## Native Runtime
 
 Set `NATIVE_PLATFORM: true` to switch storage from browser cookies to AsyncStorage.
+AsyncStorage is plain app storage that device backups include, so a shipped app should pass a
+Keychain/Keystore-backed store as `NATIVE_STORAGE`:
+
+```ts
+import * as SecureStore from "expo-secure-store";
+
+const NATIVE_STORAGE = {
+  getItem: (key: string) => SecureStore.getItemAsync(key),
+  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+};
+
+Auth.initialize({ ...config, NATIVE_PLATFORM: true, NATIVE_STORAGE });
+```
+
+The library does not move tokens an older build wrote to AsyncStorage; do that once at startup,
+before the first `Auth` call.

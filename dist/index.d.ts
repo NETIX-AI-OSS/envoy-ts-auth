@@ -14,6 +14,18 @@ export type KeyVal = {
     maxAge?: string;
 };
 /**
+ * Where a native app keeps the access and refresh tokens, see {@link AuthConfig.NATIVE_STORAGE}.
+ * AsyncStorage satisfies it; so does a small wrapper around a Keychain/Keystore store such as
+ * `expo-secure-store` (`getItemAsync`, `setItemAsync`, `deleteItemAsync`).
+ * @category Types
+ */
+export type NativeTokenStorage = {
+    /** Returns the stored value, or `null`/`undefined` when the key is absent. */
+    getItem(key: string): Promise<string | null | undefined>;
+    setItem(key: string, value: string): Promise<void>;
+    removeItem(key: string): Promise<void>;
+};
+/**
  * Configuration object for authentication.
  * @category Types
  */
@@ -51,6 +63,13 @@ export type AuthConfig = {
     LOGOUT_ENDPOINT?: string;
     /** Set to true if running on a native platform */
     NATIVE_PLATFORM?: boolean;
+    /**
+     * Native token store, used only when `NATIVE_PLATFORM` is true. Defaults to AsyncStorage,
+     * which is unencrypted app storage that device backups include; pass a Keychain/Keystore-backed
+     * store (for example `expo-secure-store` behind {@link NativeTokenStorage}) to keep the tokens
+     * out of plain storage. Moving tokens an older build left in AsyncStorage is the app's job.
+     */
+    NATIVE_STORAGE?: NativeTokenStorage;
     /**
      * Browser migration control. `legacy-shared-cookie` (the default) preserves
      * one-point login for existing applications. Set `bff-only` only after the
@@ -97,6 +116,8 @@ declare class Auth {
     /** Resets the Auth singleton so it can be re-initialized (for tests/reconfiguration). */
     static reset(): void;
     private get authConfig();
+    /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
+    private get nativeStorage();
     /** Drops all in-memory state; token changes must also drop the cached user, since permissions/org membership belong to the token subject that populated it. */
     private clearSessionCache;
     /** Removes only the access token, retaining the refresh token for a single refresh attempt. */

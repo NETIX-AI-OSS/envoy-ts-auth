@@ -204,6 +204,61 @@ describe('Auth', () => {
       }
     })
 
+    it('keeps native tokens in NATIVE_STORAGE, never AsyncStorage, when an adapter is configured', async () => {
+      const store = new Map<string, string>()
+      const nativeStorage = {
+        getItem: vi.fn(async (key: string) => store.get(key) ?? null),
+        setItem: vi.fn(async (key: string, value: string) => {
+          store.set(key, value)
+        }),
+        removeItem: vi.fn(async (key: string) => {
+          store.delete(key)
+        }),
+      }
+      const onLogout = vi.fn()
+      const auth = initAuth({ NATIVE_PLATFORM: true, NATIVE_STORAGE: nativeStorage, ON_LOGOUT: onLogout })
+
+      await auth.setKeyValue({ key: 'token', value: 'secure-access' })
+      await auth.setKeyValue({ key: 'refresh', value: 'secure-refresh' })
+      expect(await auth.isKeyPresent('token')).toBe(true)
+      expect(await auth.getKeyValue('token')).toBe('secure-access')
+      expect(await auth.getKeyValue('missing')).toBeNull()
+
+      // A rejected refresh ends the session: both credentials leave the secure store.
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
+      await expect(auth.getToken()).resolves.toBeNull()
+      expect(store.size).toBe(0)
+      expect(nativeStorage.removeItem).toHaveBeenCalledWith('token')
+      expect(nativeStorage.removeItem).toHaveBeenCalledWith('refresh')
+      expect(onLogout).toHaveBeenCalled()
+
+      store.set('token', 'again')
+      store.set('refresh', 'again')
+      await auth.clearCookies()
+      expect(store.size).toBe(0)
+
+      for (const method of ['getItem', 'setItem', 'removeItem', 'multiRemove'] as const) {
+        expect(AsyncStorage[method]).not.toHaveBeenCalled()
+      }
+    })
+
+    it('rejects a NATIVE_STORAGE adapter that is missing a method', () => {
+      const incomplete = { getItem: async () => null, setItem: async () => {} }
+      expect(() =>
+        Auth.initialize({
+          ...baseConfig,
+          NATIVE_PLATFORM: true,
+          NATIVE_STORAGE: incomplete as unknown as AuthConfig['NATIVE_STORAGE'],
+        }),
+      ).toThrow('NATIVE_STORAGE must provide getItem, setItem and removeItem')
+    })
+
+    it('reads a missing AsyncStorage key as null, not the string "null"', async () => {
+      const auth = initAuth({ NATIVE_PLATFORM: true })
+      vi.mocked(AsyncStorage.getItem).mockResolvedValueOnce(null)
+      expect(await auth.getKeyValue('token')).toBeNull()
+    })
+
     it('writes Secure + SameSite=None when COOKIE_SECURE is true, and SameSite=Lax when false', async () => {
       const writes = captureCookieWrites()
       await initAuth().setKeyValue({ key: 'token', value: 'abc', maxAge: '86400' })

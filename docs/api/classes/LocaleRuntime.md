@@ -51,7 +51,7 @@ Returns true only when user-management answers its health endpoint successfully.
 
 > **clearIdentity**(`identity`): `Promise`\<`void`\>
 
-Defined in: src/locale.ts:440
+Defined in: src/locale.ts:465
 
 Removes all persisted locale and pending-preference state for one identity.
 
@@ -71,7 +71,7 @@ Removes all persisted locale and pending-preference state for one identity.
 
 > **fetchAnonymousEffective**(`language`, `localeContextToken?`): `Promise`\<[`EffectiveLocale`](../type-aliases/EffectiveLocale.md)\>
 
-Defined in: src/locale.ts:382
+Defined in: src/locale.ts:405
 
 Fetches universal-login copy before authentication. The context token is
 carried only in X-Locale-Context and is never persisted by this runtime.
@@ -96,7 +96,7 @@ carried only in X-Locale-Context and is never persisted by this runtime.
 
 > **handleLogout**(`identity?`): `Promise`\<`void`\>
 
-Defined in: src/locale.ts:455
+Defined in: src/locale.ts:484
 
 Logout hook: clears the supplied (or active) identity without affecting other users.
 
@@ -140,7 +140,7 @@ Loads an exact identity/org/app/language cache match, otherwise returns null.
 
 > **notifyTokenChanged**(): `void`
 
-Defined in: src/locale.ts:432
+Defined in: src/locale.ts:453
 
 Call after access-token replacement so no in-flight response crosses sessions.
 
@@ -154,7 +154,7 @@ Call after access-token replacement so no in-flight response crosses sessions.
 
 > **reconcilePendingLanguage**(`identity`): `Promise`\<`boolean`\>
 
-Defined in: src/locale.ts:306
+Defined in: src/locale.ts:308
 
 Replays the latest offline language choice. Returns false while still pending.
 
@@ -199,7 +199,7 @@ On a transient outage it returns the exact cached catalog when one exists.
 
 > **setActiveIdentity**(`identity`): `void`
 
-Defined in: src/locale.ts:421
+Defined in: src/locale.ts:444
 
 Marks an identity active and drops request state when the subject/org changes.
 

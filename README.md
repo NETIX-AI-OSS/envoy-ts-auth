@@ -116,7 +116,10 @@ sequenceDiagram
 ```mermaid
 flowchart TD
   A[Auth method call] --> B{NATIVE_PLATFORM?}
-  B -- true --> C[Use AsyncStorage]
+  B -- true --> S{NATIVE_STORAGE set?}
+  S -- yes --> K[Use the adapter, e.g. Keychain/Keystore]
+  S -- no --> C[Use AsyncStorage]
+  K --> E
   B -- false --> D[Use js-cookie + document.cookie]
   C --> E[Token/read/write operations]
   D --> E

@@ -8,7 +8,7 @@
 
 > **AuthConfig** = `object`
 
-Defined in: src/index.ts:122
+Defined in: src/index.ts:135
 
 Configuration object for authentication.
 
@@ -18,7 +18,7 @@ Configuration object for authentication.
 
 > `optional` **ALLOW\_INSECURE\_BROWSER\_TOKEN\_STORAGE?**: `boolean`
 
-Defined in: src/index.ts:166
+Defined in: src/index.ts:186
 
 #### Deprecated
 
@@ -31,7 +31,7 @@ cannot break applications during the coordinated BFF migration.
 
 > **AUTH\_BASE\_URL**: `string`
 
-Defined in: src/index.ts:143
+Defined in: src/index.ts:156
 
 Base URL for authentication API
 
@@ -41,7 +41,7 @@ Base URL for authentication API
 
 > **BASE\_DOMAIN**: `string`
 
-Defined in: src/index.ts:137
+Defined in: src/index.ts:150
 
 Base hostname allowed for redirects
 
@@ -51,7 +51,7 @@ Base hostname allowed for redirects
 
 > `optional` **BROWSER\_SESSION\_MODE?**: `"legacy-shared-cookie"` \| `"bff-only"`
 
-Defined in: src/index.ts:161
+Defined in: src/index.ts:181
 
 Browser migration control. `legacy-shared-cookie` (the default) preserves
 one-point login for existing applications. Set `bff-only` only after the
@@ -63,7 +63,7 @@ application has moved all API traffic and login bootstrap to BffAuth.
 
 > **COOKIE\_DOMAIN**: `string`
 
-Defined in: src/index.ts:135
+Defined in: src/index.ts:148
 
 Domain for the cookie
 
@@ -73,7 +73,7 @@ Domain for the cookie
 
 > **COOKIE\_REFRESH\_TTL**: `string`
 
-Defined in: src/index.ts:126
+Defined in: src/index.ts:139
 
 Refresh token cookie time-to-live (in seconds)
 
@@ -83,7 +83,7 @@ Refresh token cookie time-to-live (in seconds)
 
 > **COOKIE\_SECURE**: `boolean`
 
-Defined in: src/index.ts:133
+Defined in: src/index.ts:146
 
 Whether the session cookies carry `Secure` (and with it `SameSite=None`). Keep `true`
 deployed. `false` writes plain `SameSite=Lax` cookies, which any page can store, use it
@@ -96,7 +96,7 @@ cannot store a `Secure` cookie at all.
 
 > **COOKIE\_TOKEN\_TTL**: `string`
 
-Defined in: src/index.ts:124
+Defined in: src/index.ts:137
 
 Token cookie time-to-live (in seconds)
 
@@ -106,7 +106,7 @@ Token cookie time-to-live (in seconds)
 
 > **CURRENT\_APP\_DOMAIN**: `string`
 
-Defined in: src/index.ts:139
+Defined in: src/index.ts:152
 
 Current app hostname used when preserving redirects
 
@@ -116,7 +116,7 @@ Current app hostname used when preserving redirects
 
 > **LAUNCHPAD\_PAGE\_URL**: `string`
 
-Defined in: src/index.ts:145
+Defined in: src/index.ts:158
 
 URL for the launchpad page
 
@@ -126,7 +126,7 @@ URL for the launchpad page
 
 > **LOGIN\_PAGE\_URL**: `string`
 
-Defined in: src/index.ts:141
+Defined in: src/index.ts:154
 
 URL for the login page
 
@@ -136,7 +136,7 @@ URL for the login page
 
 > `optional` **LOGOUT\_ENDPOINT?**: `string`
 
-Defined in: src/index.ts:153
+Defined in: src/index.ts:166
 
 Optional endpoint for revoking the server-side session during logout
 
@@ -146,9 +146,22 @@ Optional endpoint for revoking the server-side session during logout
 
 > `optional` **NATIVE\_PLATFORM?**: `boolean`
 
-Defined in: src/index.ts:155
+Defined in: src/index.ts:168
 
 Set to true if running on a native platform
+
+***
+
+### NATIVE\_STORAGE?
+
+> `optional` **NATIVE\_STORAGE?**: [`NativeTokenStorage`](NativeTokenStorage.md)
+
+Defined in: src/index.ts:175
+
+Native token store, used only when `NATIVE_PLATFORM` is true. Defaults to AsyncStorage,
+which is unencrypted app storage that device backups include; pass a Keychain/Keystore-backed
+store (for example `expo-secure-store` behind [NativeTokenStorage](NativeTokenStorage.md)) to keep the tokens
+out of plain storage. Moving tokens an older build left in AsyncStorage is the app's job.
 
 ***
 
@@ -156,7 +169,7 @@ Set to true if running on a native platform
 
 > `optional` **ON\_LOGIN?**: () => `void`
 
-Defined in: src/index.ts:168
+Defined in: src/index.ts:188
 
 Callback for login event
 
@@ -170,7 +183,7 @@ Callback for login event
 
 > `optional` **ON\_LOGOUT?**: () => `void`
 
-Defined in: src/index.ts:170
+Defined in: src/index.ts:190
 
 Callback for logout event
 
@@ -184,7 +197,7 @@ Callback for logout event
 
 > **REFRESH\_ENDPOINT**: `string`
 
-Defined in: src/index.ts:147
+Defined in: src/index.ts:160
 
 Endpoint for refreshing tokens
 
@@ -194,7 +207,7 @@ Endpoint for refreshing tokens
 
 > **TOKEN\_ENDPOINT**: `string`
 
-Defined in: src/index.ts:151
+Defined in: src/index.ts:164
 
 Endpoint for obtaining tokens
 
@@ -204,6 +217,6 @@ Endpoint for obtaining tokens
 
 > **VERIFY\_ENDPOINT**: `string`
 
-Defined in: src/index.ts:149
+Defined in: src/index.ts:162
 
 Endpoint for verifying tokens

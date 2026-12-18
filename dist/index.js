@@ -135,6 +135,11 @@ class Auth {
     get authConfig() {
         return this.config;
     }
+    /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
+    get nativeStorage() {
+        var _a;
+        return (_a = this.authConfig.NATIVE_STORAGE) !== null && _a !== void 0 ? _a : async_storage_1.default;
+    }
     /** Drops all in-memory state; token changes must also drop the cached user, since permissions/org membership belong to the token subject that populated it. */
     clearSessionCache() {
         this.sessionGeneration += 1;
@@ -147,7 +152,7 @@ class Auth {
         return __awaiter(this, void 0, void 0, function* () {
             this.clearSessionCache();
             if (this.authConfig.NATIVE_PLATFORM) {
-                yield async_storage_1.default.removeItem("token");
+                yield this.nativeStorage.removeItem("token");
             }
             else {
                 Cookies.remove("token", cookieAttributes(this.authConfig));
@@ -224,11 +229,11 @@ class Auth {
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
                 try {
-                    const data = yield async_storage_1.default.getItem(key);
+                    const data = yield this.nativeStorage.getItem(key);
                     return !!data;
                 }
                 catch (error) {
-                    console.error("Error checking key in AsyncStorage:", error);
+                    console.error("Error checking key in native storage:", error);
                     return false;
                 }
             }
@@ -249,8 +254,8 @@ class Auth {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
-                const data = yield async_storage_1.default.getItem(key);
-                return data === undefined ? null : String(data);
+                const data = yield this.nativeStorage.getItem(key);
+                return data === undefined || data === null ? null : String(data);
             }
             else {
                 return Cookies.get(key) || null;
@@ -267,7 +272,7 @@ class Auth {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
-                yield async_storage_1.default.setItem(data.key, data.value);
+                yield this.nativeStorage.setItem(data.key, data.value);
             }
             else {
                 Cookies.set(data.key, data.value, Object.assign(Object.assign({}, cookieAttributes(this.authConfig)), { expires: data.maxAge ? Number(data.maxAge) / (60 * 60 * 24) : undefined }));
@@ -284,8 +289,13 @@ class Auth {
                 throw AuthConfigUnavailableError();
             this.clearSessionCache();
             if (this.authConfig.NATIVE_PLATFORM) {
-                const nativeStorage = async_storage_1.default;
                 const keys = ["token", "refresh"];
+                const customStorage = this.authConfig.NATIVE_STORAGE;
+                if (customStorage) {
+                    yield Promise.all(keys.map((key) => customStorage.removeItem(key)));
+                    return;
+                }
+                const nativeStorage = async_storage_1.default;
                 if (nativeStorage.removeMany) {
                     yield nativeStorage.removeMany(keys);
                 }
@@ -907,6 +917,14 @@ function validateAuthConfig(config) {
         config.BROWSER_SESSION_MODE !== "legacy-shared-cookie" &&
         config.BROWSER_SESSION_MODE !== "bff-only") {
         throw new Error("envoy-ts-auth: BROWSER_SESSION_MODE must be legacy-shared-cookie or bff-only.");
+    }
+    const nativeStorage = config.NATIVE_STORAGE;
+    if (nativeStorage !== undefined &&
+        (nativeStorage === null ||
+            typeof nativeStorage.getItem !== "function" ||
+            typeof nativeStorage.setItem !== "function" ||
+            typeof nativeStorage.removeItem !== "function")) {
+        throw new Error("envoy-ts-auth: NATIVE_STORAGE must provide getItem, setItem and removeItem.");
     }
     const baseDomain = normalizeHostname(config.BASE_DOMAIN);
     const currentAppDomain = normalizeHostname(config.CURRENT_APP_DOMAIN);

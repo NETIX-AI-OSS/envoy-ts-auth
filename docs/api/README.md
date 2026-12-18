@@ -35,3 +35,4 @@
 
 - [AuthConfig](type-aliases/AuthConfig.md)
 - [KeyVal](type-aliases/KeyVal.md)
+- [NativeTokenStorage](type-aliases/NativeTokenStorage.md)

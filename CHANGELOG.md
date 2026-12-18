@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.1.0], 2026-12-18
+
+- native storage (added): `AuthConfig.NATIVE_STORAGE` takes a `NativeTokenStorage`
+  (`getItem`, `setItem`, `removeItem`) that native apps use for the access and refresh tokens
+  instead of AsyncStorage, for example a Keychain/Keystore store such as `expo-secure-store`.
+  Without it, behaviour is unchanged (AsyncStorage). `Auth.initialize` rejects an adapter that
+  lacks one of the three methods. Moving tokens an older build left in AsyncStorage is the app's
+  job.
+- native storage (fixed): `getKeyValue` returns `null` for a missing native key; it returned the
+  string `"null"` when AsyncStorage answered `null`.
+
 ## [2.0.3], 2026-09-16
 
 - Synchronize the canonical platform permission catalog, including organization configuration,
