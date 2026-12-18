@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.Auth = exports.BffAuth = void 0;
+exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.Auth = exports.HOST_SESSION_ACCESS_KEY = exports.BffAuth = void 0;
 exports.__setDefaultRetrySleepForTests = __setDefaultRetrySleepForTests;
 exports.isSessionError = isSessionError;
 const async_storage_1 = __importDefault(require("@react-native-async-storage/async-storage"));
@@ -88,8 +88,12 @@ function fetchIdempotentWithRetry(input, init, opts) {
 }
 /** Header user-management requires on host-session requests; a custom header makes the browser preflight them. */
 const HOST_SESSION_HEADER = "X-Netix-Session";
-/** This origin's `localStorage` key for the access token in host-session mode. */
-const HOST_SESSION_ACCESS_KEY = "nx_access";
+/**
+ * This origin's `localStorage` key for the access token in `host-session` mode, for code that must read it
+ * synchronously; write it only through {@link Auth.setKeyValue}.
+ * @category Auth
+ */
+exports.HOST_SESSION_ACCESS_KEY = "nx_access";
 const DEFAULT_SESSION_TOKEN_ENDPOINT = "/auth/session/token/";
 const DEFAULT_SESSION_LOGOUT_ENDPOINT = "/auth/session/logout/";
 /** Used when `localStorage` throws (storage disabled): the session then lasts as long as the page. */
@@ -178,7 +182,7 @@ class Auth {
     originStorageKey(key) {
         if (key === "refresh")
             return null;
-        return key === "token" ? HOST_SESSION_ACCESS_KEY : key;
+        return key === "token" ? exports.HOST_SESSION_ACCESS_KEY : key;
     }
     /** Drops all in-memory state; token changes must also drop the cached user, since permissions/org membership belong to the token subject that populated it. */
     clearSessionCache() {
@@ -195,7 +199,7 @@ class Auth {
                 yield async_storage_1.default.removeItem("token");
             }
             else if (this.hostSession) {
-                removeOriginStorage(HOST_SESSION_ACCESS_KEY);
+                removeOriginStorage(exports.HOST_SESSION_ACCESS_KEY);
             }
             else {
                 Cookies.remove("token", cookieAttributes(this.authConfig));
@@ -358,7 +362,7 @@ class Auth {
             }
             else if (this.hostSession) {
                 // Local only: the legacy cookies may still serve apps that have not migrated; logout() removes them.
-                removeOriginStorage(HOST_SESSION_ACCESS_KEY);
+                removeOriginStorage(exports.HOST_SESSION_ACCESS_KEY);
             }
             else {
                 Cookies.remove("token", cookieAttributes(this.authConfig));

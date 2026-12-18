@@ -123,8 +123,12 @@ export type BrowserSessionMode = "legacy-shared-cookie" | "host-session" | "bff-
 
 /** Header user-management requires on host-session requests; a custom header makes the browser preflight them. */
 const HOST_SESSION_HEADER = "X-Netix-Session";
-/** This origin's `localStorage` key for the access token in host-session mode. */
-const HOST_SESSION_ACCESS_KEY = "nx_access";
+/**
+ * This origin's `localStorage` key for the access token in `host-session` mode, for code that must read it
+ * synchronously; write it only through {@link Auth.setKeyValue}.
+ * @category Auth
+ */
+export const HOST_SESSION_ACCESS_KEY = "nx_access";
 const DEFAULT_SESSION_TOKEN_ENDPOINT = "/auth/session/token/";
 const DEFAULT_SESSION_LOGOUT_ENDPOINT = "/auth/session/logout/";
 

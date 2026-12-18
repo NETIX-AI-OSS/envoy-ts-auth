@@ -10,7 +10,8 @@
   `SESSION_LOGOUT_ENDPOINT` (default `/auth/session/logout/`), which ends the session for every
   app, and removes the legacy shared cookies. `login()` sends credentials so the auth host can set
   its cookie. In this mode `isKeyPresent("refresh")` is always true (the server decides) and
-  `getKeyValue("refresh")` is always null. Default mode and native platforms are unchanged.
+  `getKeyValue("refresh")` is always null. `HOST_SESSION_ACCESS_KEY` names the storage key for
+  synchronous readers. Default mode and native platforms are unchanged.
 
 ## [2.0.3], 2026-09-16
 

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { Auth, __setDefaultRetrySleepForTests, type AuthConfig } from '../index'
+import { Auth, HOST_SESSION_ACCESS_KEY, __setDefaultRetrySleepForTests, type AuthConfig } from '../index'
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
@@ -83,6 +83,7 @@ describe('host-session mode', () => {
     await auth.setKeyValue({ key: 'token', value: 'access-1', maxAge: '300' })
     await auth.setKeyValue({ key: 'refresh', value: 'refresh-1', maxAge: '86400' })
 
+    expect(HOST_SESSION_ACCESS_KEY).toBe('nx_access')
     expect(localStorage.getItem('nx_access')).toBe('access-1')
     expect(JSON.stringify({ ...localStorage })).not.toContain('refresh-1')
     expect(writes).toEqual([])

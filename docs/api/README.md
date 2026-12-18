@@ -7,6 +7,7 @@
 ## Auth
 
 - [Auth](classes/Auth.md)
+- [HOST\_SESSION\_ACCESS\_KEY](variables/HOST_SESSION_ACCESS_KEY.md)
 - [isSessionError](functions/isSessionError.md)
 
 ## Other
