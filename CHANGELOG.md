@@ -9,7 +9,9 @@
   lacks one of the three methods. Moving tokens an older build left in AsyncStorage is the app's
   job.
 - native storage (fixed): `getKeyValue` returns `null` for a missing native key; it returned the
-  string `"null"` when AsyncStorage answered `null`.
+  string `"null"` when AsyncStorage answered `null`. A native storage read that rejects (a
+  Keychain/Keystore error) is logged and reads as `null`, as `isKeyPresent` already did, instead of
+  rejecting out of `getUser`, `verifyToken` and `login`.
 
 ## [2.0.3], 2026-09-16
 

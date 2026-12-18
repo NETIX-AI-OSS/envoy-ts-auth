@@ -246,7 +246,7 @@ class Auth {
     /**
      * Gets the value for a key from storage (cookie or AsyncStorage).
      * @param key The key to retrieve.
-     * @returns The value or null if not found.
+     * @returns The value, or null if it is not found or native storage cannot be read.
      * @throws {Error} If the Auth config is unavailable.
      */
     getKeyValue(key) {
@@ -254,8 +254,15 @@ class Auth {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
-                const data = yield this.nativeStorage.getItem(key);
-                return data === undefined || data === null ? null : String(data);
+                // A Keychain/Keystore read can reject; treat it like a missing key, as isKeyPresent does.
+                try {
+                    const data = yield this.nativeStorage.getItem(key);
+                    return data === undefined || data === null ? null : String(data);
+                }
+                catch (error) {
+                    console.error("Error reading key from native storage:", error);
+                    return null;
+                }
             }
             else {
                 return Cookies.get(key) || null;

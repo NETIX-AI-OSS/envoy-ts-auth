@@ -32,7 +32,7 @@ Object of cookie key-value pairs or message if unavailable.
 
 > **clearCookies**(): `Promise`\<`void`\>
 
-Defined in: src/index.ts:400
+Defined in: src/index.ts:406
 
 Clears authentication cookies or AsyncStorage tokens.
 
@@ -50,7 +50,7 @@ If the Auth config is unavailable.
 
 > **getGroups**(): `Promise`\<`string`[] \| `undefined`\>
 
-Defined in: src/index.ts:599
+Defined in: src/index.ts:605
 
 Gets the groups for the current user.
 
@@ -86,7 +86,7 @@ The key to retrieve.
 
 `Promise`\<`string` \| `null`\>
 
-The value or null if not found.
+The value, or null if it is not found or native storage cannot be read.
 
 #### Throws
 
@@ -98,7 +98,7 @@ If the Auth config is unavailable.
 
 > **getPermissions**(): `Promise`\<`string`[] \| `undefined`\>
 
-Defined in: src/index.ts:546
+Defined in: src/index.ts:552
 
 Gets the permissions for the current user.
 
@@ -118,7 +118,7 @@ If the Auth config is unavailable.
 
 > **getToken**(): `Promise`\<`string` \| `null`\>
 
-Defined in: src/index.ts:620
+Defined in: src/index.ts:626
 
 Gets the current access token from storage or API.
 
@@ -138,7 +138,7 @@ If the Auth config is unavailable.
 
 > **getUser**(): `Promise`\<`any`\>
 
-Defined in: src/index.ts:481
+Defined in: src/index.ts:487
 
 Gets the current user from the API or cache; only a 401 triggers the login redirect, other failures (403/429/5xx) resolve to `null`.
 
@@ -158,7 +158,7 @@ If the Auth config is unavailable.
 
 > **hasAllPermissions**(`codenames`): `Promise`\<`boolean`\>
 
-Defined in: src/index.ts:589
+Defined in: src/index.ts:595
 
 Whether the current user holds ALL of the given permission codenames.
 
@@ -178,7 +178,7 @@ readonly `string`[]
 
 > **hasAnyPermission**(`codenames`): `Promise`\<`boolean`\>
 
-Defined in: src/index.ts:581
+Defined in: src/index.ts:587
 
 Whether the current user holds ANY of the given permission codenames.
 
@@ -198,7 +198,7 @@ readonly `string`[]
 
 > **hasPermission**(`codename`): `Promise`\<`boolean`\>
 
-Defined in: src/index.ts:573
+Defined in: src/index.ts:579
 
 Whether the current user holds the given permission codename.
 
@@ -248,7 +248,7 @@ If the Auth config is unavailable.
 
 > **isLoggedIn**(): `Promise`\<`boolean`\>
 
-Defined in: src/index.ts:939
+Defined in: src/index.ts:945
 
 Checks if logged in; on web, a valid token also triggers a redirect to `continue` or `LAUNCHPAD_PAGE_URL` (side-effect, for login/guard pages).
 
@@ -268,7 +268,7 @@ If unable to check login status.
 
 > **login**(`username`, `password`): `Promise`\<`boolean` \| `undefined`\>
 
-Defined in: src/index.ts:876
+Defined in: src/index.ts:882
 
 Logs in the user with username and password.
 
@@ -302,7 +302,7 @@ If the Auth config is unavailable.
 
 > **logout**(): `Promise`\<`void`\>
 
-Defined in: src/index.ts:851
+Defined in: src/index.ts:857
 
 Logs out the user: clears local storage, best-effort revokes the server session, then always redirects to login, even when an expiry redirect already fired.
 
@@ -320,7 +320,7 @@ If the Auth config is unavailable.
 
 > **redirectToLoginPage**(): `void`
 
-Defined in: src/index.ts:428
+Defined in: src/index.ts:434
 
 Redirects the user to the login page or calls ON_LOGOUT callback; a no-op once a redirect is under way, or when the login page is the page already showing.
 
@@ -338,7 +338,7 @@ If the Auth config is unavailable.
 
 > **redirectToSourcePage**(): `void`
 
-Defined in: src/index.ts:461
+Defined in: src/index.ts:467
 
 Redirects the user to the source page or calls ON_LOGIN callback.
 
@@ -356,7 +356,7 @@ If the Auth config is unavailable.
 
 > **reviveToken**(): `Promise`\<`any`\>
 
-Defined in: src/index.ts:675
+Defined in: src/index.ts:681
 
 Attempts to revive the access token using the refresh token; a missing or rejected refresh token ends the session and redirects, while a server or network failure keeps it for a later attempt.
 
@@ -376,7 +376,7 @@ If the Auth config is unavailable.
 
 > **setKeyValue**(`data`): `Promise`\<`void`\>
 
-Defined in: src/index.ts:384
+Defined in: src/index.ts:390
 
 Sets a key-value pair in storage (cookie or AsyncStorage).
 
@@ -402,7 +402,7 @@ If the Auth config is unavailable.
 
 > **verifyToken**(): `Promise`\<\{ `message`: `string`; `status`: `string`; \} \| \{ `message?`: `undefined`; `status`: `string`; \} \| \{ `message?`: `undefined`; `status`: `number`; \}\>
 
-Defined in: src/index.ts:770
+Defined in: src/index.ts:776
 
 Verifies the current access token, revives if needed; classifies failures exactly as [Auth.reviveToken](#revivetoken) does.
 

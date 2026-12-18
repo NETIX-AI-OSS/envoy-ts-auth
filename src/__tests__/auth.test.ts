@@ -253,6 +253,30 @@ describe('Auth', () => {
       ).toThrow('NATIVE_STORAGE must provide getItem, setItem and removeItem')
     })
 
+    it('reads a failing NATIVE_STORAGE key as null without deleting anything', async () => {
+      const store = new Map([
+        ['token', 'secure-access'],
+        ['refresh', 'secure-refresh'],
+      ])
+      const nativeStorage = {
+        getItem: vi.fn(async (key: string) => store.get(key) ?? null),
+        setItem: vi.fn(async () => {}),
+        removeItem: vi.fn(async (key: string) => {
+          store.delete(key)
+        }),
+      }
+      const auth = initAuth({ NATIVE_PLATFORM: true, NATIVE_STORAGE: nativeStorage })
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      nativeStorage.getItem.mockRejectedValueOnce(new Error('keychain unavailable'))
+
+      await expect(auth.getKeyValue('token')).resolves.toBeNull()
+      expect(consoleError).toHaveBeenCalledWith('Error reading key from native storage:', expect.any(Error))
+      // The read failure alone removes no credential; the next read sees the token again.
+      expect(nativeStorage.removeItem).not.toHaveBeenCalled()
+      expect([...store.keys()]).toEqual(['token', 'refresh'])
+      await expect(auth.getKeyValue('token')).resolves.toBe('secure-access')
+    })
+
     it('reads a missing AsyncStorage key as null, not the string "null"', async () => {
       const auth = initAuth({ NATIVE_PLATFORM: true })
       vi.mocked(AsyncStorage.getItem).mockResolvedValueOnce(null)

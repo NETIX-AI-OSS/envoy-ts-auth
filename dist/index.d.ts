@@ -141,7 +141,7 @@ declare class Auth {
     /**
      * Gets the value for a key from storage (cookie or AsyncStorage).
      * @param key The key to retrieve.
-     * @returns The value or null if not found.
+     * @returns The value, or null if it is not found or native storage cannot be read.
      * @throws {Error} If the Auth config is unavailable.
      */
     getKeyValue(key: string): Promise<string | null>;
