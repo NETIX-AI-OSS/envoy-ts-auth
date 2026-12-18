@@ -20,8 +20,10 @@
   job.
 - native storage (fixed): `getKeyValue` returns `null` for a missing native key; it returned the
   string `"null"` when AsyncStorage answered `null`. A native storage read that rejects (a
-  Keychain/Keystore error) is logged and reads as `null`, as `isKeyPresent` already did, instead of
-  rejecting out of `getUser`, `verifyToken` and `login`.
+  Keychain/Keystore error, e.g. before the first unlock) is logged: `getKeyValue` reads it as `null`
+  instead of rejecting out of `getUser`, `verifyToken` and `login`, and `reviveToken`/`verifyToken`
+  keep the session and return `{ status: "failed", message: "Token storage unavailable" }`, as for
+  a network error, instead of treating it as a missing refresh token and logging the user out.
 
 ## [2.0.3], 2026-09-16
 

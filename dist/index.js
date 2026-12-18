@@ -180,6 +180,22 @@ class Auth {
         var _a;
         return (_a = this.authConfig.NATIVE_STORAGE) !== null && _a !== void 0 ? _a : async_storage_1.default;
     }
+    /** Reads a native key, telling a store that cannot be read (a rejected Keychain/Keystore read) apart from a missing key. */
+    readNativeKey(key) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const data = yield this.nativeStorage.getItem(key);
+                return {
+                    readable: true,
+                    value: data === undefined || data === null ? null : String(data),
+                };
+            }
+            catch (error) {
+                console.error("Error reading key from native storage:", error);
+                return { readable: false };
+            }
+        });
+    }
     /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
     get hostSession() {
         return (!this.config.NATIVE_PLATFORM &&
@@ -313,15 +329,9 @@ class Auth {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
-                // A Keychain/Keystore read can reject; treat it like a missing key, as isKeyPresent does.
-                try {
-                    const data = yield this.nativeStorage.getItem(key);
-                    return data === undefined || data === null ? null : String(data);
-                }
-                catch (error) {
-                    console.error("Error reading key from native storage:", error);
-                    return null;
-                }
+                // A Keychain/Keystore read can reject; callers get null, as isKeyPresent gives false.
+                const read = yield this.readNativeKey(key);
+                return read.readable ? read.value : null;
             }
             else if (this.hostSession) {
                 const storageKey = this.originStorageKey(key);
@@ -644,7 +654,16 @@ class Auth {
                 throw AuthConfigUnavailableError();
             if (this.hostSession)
                 return this.reviveFromHostSession();
-            const isRefreshTokenPresent = yield this.isKeyPresent("refresh");
+            const nativeRefresh = this.authConfig.NATIVE_PLATFORM
+                ? yield this.readNativeKey("refresh")
+                : null;
+            // Storage that cannot be read (before the first unlock, a busy keystore) is not a missing credential: keep it.
+            if ((nativeRefresh === null || nativeRefresh === void 0 ? void 0 : nativeRefresh.readable) === false) {
+                return { status: "failed", message: "Token storage unavailable" };
+            }
+            const isRefreshTokenPresent = nativeRefresh
+                ? !!nativeRefresh.value
+                : yield this.isKeyPresent("refresh");
             if (!isRefreshTokenPresent) {
                 // The common way a session ends; without a redirect callers read the null token as "no permissions".
                 yield this.endSession();
@@ -654,7 +673,9 @@ class Auth {
                 };
             }
             else {
-                const refreshToken = yield this.getKeyValue("refresh");
+                const refreshToken = nativeRefresh
+                    ? nativeRefresh.value
+                    : yield this.getKeyValue("refresh");
                 if (!refreshToken) {
                     yield this.endSession();
                     return {
@@ -831,7 +852,16 @@ class Auth {
         return __awaiter(this, void 0, void 0, function* () {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
-            const isRefreshTokenPresent = yield this.isKeyPresent("refresh");
+            const nativeRefresh = this.authConfig.NATIVE_PLATFORM
+                ? yield this.readNativeKey("refresh")
+                : null;
+            // As in reviveToken: unreadable native storage keeps the session.
+            if ((nativeRefresh === null || nativeRefresh === void 0 ? void 0 : nativeRefresh.readable) === false) {
+                return { status: "failed", message: "Token storage unavailable" };
+            }
+            const isRefreshTokenPresent = nativeRefresh
+                ? !!nativeRefresh.value
+                : yield this.isKeyPresent("refresh");
             if (!isRefreshTokenPresent) {
                 yield this.endSession();
                 return {

@@ -144,6 +144,8 @@ declare class Auth {
     private get authConfig();
     /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
     private get nativeStorage();
+    /** Reads a native key, telling a store that cannot be read (a rejected Keychain/Keystore read) apart from a missing key. */
+    private readNativeKey;
     /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
     private get hostSession();
     /** In host-session mode, the storage key for `key`, or `null` for the refresh token, which JavaScript never holds. */
