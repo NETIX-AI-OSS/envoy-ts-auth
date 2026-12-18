@@ -112,6 +112,45 @@ describe('host-session mode', () => {
     expect(localStorage.getItem('nx_access')).toBe('minted')
   })
 
+  it('shares one token request between concurrent callers', async () => {
+    const auth = initAuth()
+    const fetchMock = mockFetch({ ok: true, status: 200, json: async () => ({ access: 'minted' }) })
+
+    expect(await Promise.all([auth.getToken(), auth.getToken(), auth.reviveToken()])).toEqual([
+      'minted',
+      'minted',
+      'minted',
+    ])
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(localStorage.getItem('nx_access')).toBe('minted')
+  })
+
+  it('does not repopulate the session when logout lands while a token request is in flight', async () => {
+    captureCookieWrites()
+    const auth = initAuth()
+    const redirect = vi.spyOn(auth, 'redirectToLoginPage').mockReturnValue(undefined)
+    let resolveMint: (value: Partial<Response>) => void = () => {}
+    const fetchMock = vi.fn((url: string) =>
+      url === SESSION_TOKEN_URL
+        ? new Promise<Partial<Response>>((resolve) => {
+            resolveMint = resolve
+          })
+        : Promise.resolve({ ok: true, status: 200 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const revive = auth.reviveToken()
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith(SESSION_TOKEN_URL, expect.anything()))
+    await auth.logout()
+    resolveMint({ ok: true, status: 200, json: async () => ({ access: 'stale-mint' }) })
+
+    expect(await revive).toEqual({ status: 'failed', message: 'Session changed' })
+    expect(localStorage.getItem('nx_access')).toBeNull()
+    expect(await auth.getKeyValue('token')).toBeNull()
+    expect(redirect).toHaveBeenCalledTimes(1)
+  })
+
   it('verifies a stored token and asks the session only when the server rejects it', async () => {
     const auth = initAuth()
     localStorage.setItem('nx_access', 'stored')

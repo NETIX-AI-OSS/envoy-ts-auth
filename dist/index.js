@@ -133,6 +133,8 @@ class Auth {
         this.cachedToken = null;
         this.tokenTimestamp = null;
         this.sessionGeneration = 0;
+        /** Host-session: the one in-flight token request, shared by concurrent callers (each would otherwise supersede the last). */
+        this.hostSessionRevive = null;
         this.userSession = null;
         // One involuntary redirect per dead session; deliberate login/logout re-arm it below.
         this.redirectInProgress = false;
@@ -719,10 +721,21 @@ class Auth {
      * as the refresh path: retryable statuses and network errors keep the session, any other failure ends it.
      */
     reviveFromHostSession() {
+        if (!this.hostSessionRevive) {
+            this.hostSessionRevive = this.mintFromHostSession().finally(() => {
+                this.hostSessionRevive = null;
+            });
+        }
+        return this.hostSessionRevive;
+    }
+    mintFromHostSession() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a;
             // Token is untrusted; clear it before the call so it can't be reused.
             yield this.clearAccessToken();
+            // A logout or token change while the call is in flight wins: its result must not repopulate the session (INV-4).
+            const generation = this.sessionGeneration;
+            const superseded = () => generation !== this.sessionGeneration;
             let response;
             try {
                 response = yield fetch(`${this.authConfig.AUTH_BASE_URL}${(_a = this.authConfig.SESSION_TOKEN_ENDPOINT) !== null && _a !== void 0 ? _a : DEFAULT_SESSION_TOKEN_ENDPOINT}`, {
@@ -737,6 +750,9 @@ class Auth {
                 console.error("envoy-ts-auth-reviveToken error: ", error);
                 return { status: "failed", message: "Unable to refresh session" };
             }
+            if (superseded()) {
+                return { status: "failed", message: "Session changed" };
+            }
             if (response.ok) {
                 let data = null;
                 try {
@@ -744,6 +760,9 @@ class Auth {
                 }
                 catch (_b) {
                     data = null;
+                }
+                if (superseded()) {
+                    return { status: "failed", message: "Session changed" };
                 }
                 if (data && typeof data.access === "string" && data.access) {
                     yield this.setKeyValue({ key: "token", value: data.access });

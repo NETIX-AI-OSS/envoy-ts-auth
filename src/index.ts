@@ -132,6 +132,8 @@ export const HOST_SESSION_ACCESS_KEY = "nx_access";
 const DEFAULT_SESSION_TOKEN_ENDPOINT = "/auth/session/token/";
 const DEFAULT_SESSION_LOGOUT_ENDPOINT = "/auth/session/logout/";
 
+type HostSessionReviveResult = string | { status: number | string; message?: string };
+
 /** Used when `localStorage` throws (storage disabled): the session then lasts as long as the page. */
 const memoryStorage = new Map<string, string>();
 
@@ -239,6 +241,8 @@ class Auth {
   private cachedToken: string | null = null;
   private tokenTimestamp: number | null = null;
   private sessionGeneration = 0;
+  /** Host-session: the one in-flight token request, shared by concurrent callers (each would otherwise supersede the last). */
+  private hostSessionRevive: Promise<HostSessionReviveResult> | null = null;
   private userSession: {
     bearer: string;
     cached?: { data: Record<string, any>; fetchedAt: number };
@@ -825,9 +829,21 @@ class Auth {
    * Host-session revive: asks the auth host for an access token with its HttpOnly session cookie. Same classification
    * as the refresh path: retryable statuses and network errors keep the session, any other failure ends it.
    */
-  private async reviveFromHostSession() {
+  private reviveFromHostSession(): Promise<HostSessionReviveResult> {
+    if (!this.hostSessionRevive) {
+      this.hostSessionRevive = this.mintFromHostSession().finally(() => {
+        this.hostSessionRevive = null;
+      });
+    }
+    return this.hostSessionRevive;
+  }
+
+  private async mintFromHostSession(): Promise<HostSessionReviveResult> {
     // Token is untrusted; clear it before the call so it can't be reused.
     await this.clearAccessToken();
+    // A logout or token change while the call is in flight wins: its result must not repopulate the session (INV-4).
+    const generation = this.sessionGeneration;
+    const superseded = () => generation !== this.sessionGeneration;
     let response: Response;
     try {
       response = await fetch(
@@ -844,12 +860,18 @@ class Auth {
       console.error("envoy-ts-auth-reviveToken error: ", error);
       return { status: "failed", message: "Unable to refresh session" };
     }
+    if (superseded()) {
+      return { status: "failed", message: "Session changed" };
+    }
     if (response.ok) {
       let data: { access?: unknown } | null = null;
       try {
         data = await response.json();
       } catch {
         data = null;
+      }
+      if (superseded()) {
+        return { status: "failed", message: "Session changed" };
       }
       if (data && typeof data.access === "string" && data.access) {
         await this.setKeyValue({ key: "token", value: data.access });

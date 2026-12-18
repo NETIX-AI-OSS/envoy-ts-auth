@@ -102,6 +102,8 @@ declare class Auth {
     private cachedToken;
     private tokenTimestamp;
     private sessionGeneration;
+    /** Host-session: the one in-flight token request, shared by concurrent callers (each would otherwise supersede the last). */
+    private hostSessionRevive;
     private userSession;
     private redirectInProgress;
     private static readonly CACHE_DURATION;
@@ -221,6 +223,7 @@ declare class Auth {
      * as the refresh path: retryable statuses and network errors keep the session, any other failure ends it.
      */
     private reviveFromHostSession;
+    private mintFromHostSession;
     /** Host-session logout: the auth host ends the session for every app, even without a live access token. */
     private revokeHostSession;
     /**
