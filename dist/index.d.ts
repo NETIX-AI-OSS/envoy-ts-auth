@@ -26,6 +26,17 @@ export type NativeTokenStorage = {
     removeItem(key: string): Promise<void>;
 };
 /**
+ * Where a browser keeps its session, see {@link AuthConfig.BROWSER_SESSION_MODE}.
+ * @category Types
+ */
+export type BrowserSessionMode = "legacy-shared-cookie" | "host-session" | "bff-only";
+/**
+ * This origin's `localStorage` key for the access token in `host-session` mode, for code that handles it
+ * synchronously, such as a sign-in page that receives the token itself. It never holds a refresh token.
+ * @category Auth
+ */
+export declare const HOST_SESSION_ACCESS_KEY = "nx_access";
+/**
  * Configuration object for authentication.
  * @category Types
  */
@@ -72,10 +83,23 @@ export type AuthConfig = {
     NATIVE_STORAGE?: NativeTokenStorage;
     /**
      * Browser migration control. `legacy-shared-cookie` (the default) preserves
-     * one-point login for existing applications. Set `bff-only` only after the
-     * application has moved all API traffic and login bootstrap to BffAuth.
+     * one-point login for existing applications by reading and writing the
+     * JavaScript `token`/`refresh` cookies on `COOKIE_DOMAIN`.
+     *
+     * `host-session` keeps no credential that another host can read: the refresh
+     * token stays in user-management's HttpOnly cookie on its own host, and the
+     * app keeps only its access token, in this origin's `localStorage`. A new
+     * access token comes from `SESSION_TOKEN_ENDPOINT` (credentialed, preflighted).
+     * `COOKIE_DOMAIN` is then used only to delete the legacy cookies on logout.
+     *
+     * Set `bff-only` only after the application has moved all API traffic and
+     * login bootstrap to BffAuth. Native platforms ignore this setting.
      */
-    BROWSER_SESSION_MODE?: "legacy-shared-cookie" | "bff-only";
+    BROWSER_SESSION_MODE?: BrowserSessionMode;
+    /** `host-session`: exchanges the auth host's session cookie for an access token. Default `/auth/session/token/`. */
+    SESSION_TOKEN_ENDPOINT?: string;
+    /** `host-session`: ends the browser session for every app. Default `/auth/session/logout/`. */
+    SESSION_LOGOUT_ENDPOINT?: string;
     /**
      * @deprecated Use `BROWSER_SESSION_MODE`. Retained so upgrading this library
      * cannot break applications during the coordinated BFF migration.
@@ -97,6 +121,8 @@ declare class Auth {
     private cachedToken;
     private tokenTimestamp;
     private sessionGeneration;
+    /** Host-session: the one in-flight token request, shared by concurrent callers (each would otherwise supersede the last). */
+    private hostSessionRevive;
     private userSession;
     private redirectInProgress;
     private static readonly CACHE_DURATION;
@@ -118,6 +144,10 @@ declare class Auth {
     private get authConfig();
     /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
     private get nativeStorage();
+    /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
+    private get hostSession();
+    /** In host-session mode, the storage key for `key`, or `null` for the refresh token, which JavaScript never holds. */
+    private originStorageKey;
     /** Drops all in-memory state; token changes must also drop the cached user, since permissions/org membership belong to the token subject that populated it. */
     private clearSessionCache;
     /** Removes only the access token, retaining the refresh token for a single refresh attempt. */
@@ -209,6 +239,14 @@ declare class Auth {
      * @throws {Error} If the Auth config is unavailable.
      */
     reviveToken(): Promise<any>;
+    /**
+     * Host-session revive: asks the auth host for an access token with its HttpOnly session cookie. Same classification
+     * as the refresh path: retryable statuses and network errors keep the session, any other failure ends it.
+     */
+    private reviveFromHostSession;
+    private mintFromHostSession;
+    /** Host-session logout: the auth host ends the session for every app, even without a live access token. */
+    private revokeHostSession;
     /**
      * Verifies the current access token, revives if needed; classifies failures exactly as {@link Auth.reviveToken} does.
      * @returns Status object indicating result.

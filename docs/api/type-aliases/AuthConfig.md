@@ -8,7 +8,7 @@
 
 > **AuthConfig** = `object`
 
-Defined in: src/index.ts:135
+Defined in: src/index.ts:182
 
 Configuration object for authentication.
 
@@ -18,7 +18,7 @@ Configuration object for authentication.
 
 > `optional` **ALLOW\_INSECURE\_BROWSER\_TOKEN\_STORAGE?**: `boolean`
 
-Defined in: src/index.ts:186
+Defined in: src/index.ts:246
 
 #### Deprecated
 
@@ -31,7 +31,7 @@ cannot break applications during the coordinated BFF migration.
 
 > **AUTH\_BASE\_URL**: `string`
 
-Defined in: src/index.ts:156
+Defined in: src/index.ts:203
 
 Base URL for authentication API
 
@@ -41,7 +41,7 @@ Base URL for authentication API
 
 > **BASE\_DOMAIN**: `string`
 
-Defined in: src/index.ts:150
+Defined in: src/index.ts:197
 
 Base hostname allowed for redirects
 
@@ -49,13 +49,22 @@ Base hostname allowed for redirects
 
 ### BROWSER\_SESSION\_MODE?
 
-> `optional` **BROWSER\_SESSION\_MODE?**: `"legacy-shared-cookie"` \| `"bff-only"`
+> `optional` **BROWSER\_SESSION\_MODE?**: [`BrowserSessionMode`](BrowserSessionMode.md)
 
-Defined in: src/index.ts:181
+Defined in: src/index.ts:237
 
 Browser migration control. `legacy-shared-cookie` (the default) preserves
-one-point login for existing applications. Set `bff-only` only after the
-application has moved all API traffic and login bootstrap to BffAuth.
+one-point login for existing applications by reading and writing the
+JavaScript `token`/`refresh` cookies on `COOKIE_DOMAIN`.
+
+`host-session` keeps no credential that another host can read: the refresh
+token stays in user-management's HttpOnly cookie on its own host, and the
+app keeps only its access token, in this origin's `localStorage`. A new
+access token comes from `SESSION_TOKEN_ENDPOINT` (credentialed, preflighted).
+`COOKIE_DOMAIN` is then used only to delete the legacy cookies on logout.
+
+Set `bff-only` only after the application has moved all API traffic and
+login bootstrap to BffAuth. Native platforms ignore this setting.
 
 ***
 
@@ -63,7 +72,7 @@ application has moved all API traffic and login bootstrap to BffAuth.
 
 > **COOKIE\_DOMAIN**: `string`
 
-Defined in: src/index.ts:148
+Defined in: src/index.ts:195
 
 Domain for the cookie
 
@@ -73,7 +82,7 @@ Domain for the cookie
 
 > **COOKIE\_REFRESH\_TTL**: `string`
 
-Defined in: src/index.ts:139
+Defined in: src/index.ts:186
 
 Refresh token cookie time-to-live (in seconds)
 
@@ -83,7 +92,7 @@ Refresh token cookie time-to-live (in seconds)
 
 > **COOKIE\_SECURE**: `boolean`
 
-Defined in: src/index.ts:146
+Defined in: src/index.ts:193
 
 Whether the session cookies carry `Secure` (and with it `SameSite=None`). Keep `true`
 deployed. `false` writes plain `SameSite=Lax` cookies, which any page can store, use it
@@ -96,7 +105,7 @@ cannot store a `Secure` cookie at all.
 
 > **COOKIE\_TOKEN\_TTL**: `string`
 
-Defined in: src/index.ts:137
+Defined in: src/index.ts:184
 
 Token cookie time-to-live (in seconds)
 
@@ -106,7 +115,7 @@ Token cookie time-to-live (in seconds)
 
 > **CURRENT\_APP\_DOMAIN**: `string`
 
-Defined in: src/index.ts:152
+Defined in: src/index.ts:199
 
 Current app hostname used when preserving redirects
 
@@ -116,7 +125,7 @@ Current app hostname used when preserving redirects
 
 > **LAUNCHPAD\_PAGE\_URL**: `string`
 
-Defined in: src/index.ts:158
+Defined in: src/index.ts:205
 
 URL for the launchpad page
 
@@ -126,7 +135,7 @@ URL for the launchpad page
 
 > **LOGIN\_PAGE\_URL**: `string`
 
-Defined in: src/index.ts:154
+Defined in: src/index.ts:201
 
 URL for the login page
 
@@ -136,7 +145,7 @@ URL for the login page
 
 > `optional` **LOGOUT\_ENDPOINT?**: `string`
 
-Defined in: src/index.ts:166
+Defined in: src/index.ts:213
 
 Optional endpoint for revoking the server-side session during logout
 
@@ -146,7 +155,7 @@ Optional endpoint for revoking the server-side session during logout
 
 > `optional` **NATIVE\_PLATFORM?**: `boolean`
 
-Defined in: src/index.ts:168
+Defined in: src/index.ts:215
 
 Set to true if running on a native platform
 
@@ -156,7 +165,7 @@ Set to true if running on a native platform
 
 > `optional` **NATIVE\_STORAGE?**: [`NativeTokenStorage`](NativeTokenStorage.md)
 
-Defined in: src/index.ts:175
+Defined in: src/index.ts:222
 
 Native token store, used only when `NATIVE_PLATFORM` is true. Defaults to AsyncStorage,
 which is unencrypted app storage that device backups include; pass a Keychain/Keystore-backed
@@ -169,7 +178,7 @@ out of plain storage. Moving tokens an older build left in AsyncStorage is the a
 
 > `optional` **ON\_LOGIN?**: () => `void`
 
-Defined in: src/index.ts:188
+Defined in: src/index.ts:248
 
 Callback for login event
 
@@ -183,7 +192,7 @@ Callback for login event
 
 > `optional` **ON\_LOGOUT?**: () => `void`
 
-Defined in: src/index.ts:190
+Defined in: src/index.ts:250
 
 Callback for logout event
 
@@ -197,9 +206,29 @@ Callback for logout event
 
 > **REFRESH\_ENDPOINT**: `string`
 
-Defined in: src/index.ts:160
+Defined in: src/index.ts:207
 
 Endpoint for refreshing tokens
+
+***
+
+### SESSION\_LOGOUT\_ENDPOINT?
+
+> `optional` **SESSION\_LOGOUT\_ENDPOINT?**: `string`
+
+Defined in: src/index.ts:241
+
+`host-session`: ends the browser session for every app. Default `/auth/session/logout/`.
+
+***
+
+### SESSION\_TOKEN\_ENDPOINT?
+
+> `optional` **SESSION\_TOKEN\_ENDPOINT?**: `string`
+
+Defined in: src/index.ts:239
+
+`host-session`: exchanges the auth host's session cookie for an access token. Default `/auth/session/token/`.
 
 ***
 
@@ -207,7 +236,7 @@ Endpoint for refreshing tokens
 
 > **TOKEN\_ENDPOINT**: `string`
 
-Defined in: src/index.ts:164
+Defined in: src/index.ts:211
 
 Endpoint for obtaining tokens
 
@@ -217,6 +246,6 @@ Endpoint for obtaining tokens
 
 > **VERIFY\_ENDPOINT**: `string`
 
-Defined in: src/index.ts:162
+Defined in: src/index.ts:209
 
 Endpoint for verifying tokens

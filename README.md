@@ -42,7 +42,10 @@ rejects cross-origin BFF URLs.
 
 `Auth` remains available for React Native and existing browsers. Browser
 `Auth` defaults to the legacy shared-cookie mode during migration, so a library
-upgrade alone cannot interrupt one-point login. After an application and its
+upgrade alone cannot interrupt one-point login. `BROWSER_SESSION_MODE:
+"host-session"` removes the parent-domain cookies from an app: the refresh token
+stays in the auth host's `HttpOnly` cookie and the app keeps only its own access
+token (see [configuration](docs/configuration.md)). After an application and its
 BFF are ready, set `BROWSER_SESSION_MODE: "bff-only"` to disable the legacy
 browser token APIs for that application. Do not select that mode before the
 coordinated cutover.
