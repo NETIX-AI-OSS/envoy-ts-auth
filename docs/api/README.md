@@ -37,3 +37,4 @@
 - [AuthConfig](type-aliases/AuthConfig.md)
 - [BrowserSessionMode](type-aliases/BrowserSessionMode.md)
 - [KeyVal](type-aliases/KeyVal.md)
+- [NativeTokenStorage](type-aliases/NativeTokenStorage.md)

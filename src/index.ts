@@ -105,6 +105,19 @@ async function fetchIdempotentWithRetry(
  */
 export type KeyVal = { key: string; value: string; maxAge?: string };
 
+/**
+ * Where a native app keeps the access and refresh tokens, see {@link AuthConfig.NATIVE_STORAGE}.
+ * AsyncStorage satisfies it; so does a small wrapper around a Keychain/Keystore store such as
+ * `expo-secure-store` (`getItemAsync`, `setItemAsync`, `deleteItemAsync`).
+ * @category Types
+ */
+export type NativeTokenStorage = {
+  /** Returns the stored value, or `null`/`undefined` when the key is absent. */
+  getItem(key: string): Promise<string | null | undefined>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+};
+
 /** Shape of an error object returned from an API response. */
 type ErrorHandler = {
   response: {
@@ -201,6 +214,13 @@ export type AuthConfig = {
   /** Set to true if running on a native platform */
   NATIVE_PLATFORM?: boolean;
   /**
+   * Native token store, used only when `NATIVE_PLATFORM` is true. Defaults to AsyncStorage,
+   * which is unencrypted app storage that device backups include; pass a Keychain/Keystore-backed
+   * store (for example `expo-secure-store` behind {@link NativeTokenStorage}) to keep the tokens
+   * out of plain storage. Moving tokens an older build left in AsyncStorage is the app's job.
+   */
+  NATIVE_STORAGE?: NativeTokenStorage;
+  /**
    * Browser migration control. `legacy-shared-cookie` (the default) preserves
    * one-point login for existing applications by reading and writing the
    * JavaScript `token`/`refresh` cookies on `COOKIE_DOMAIN`.
@@ -296,6 +316,27 @@ class Auth {
     return this.config;
   }
 
+  /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
+  private get nativeStorage(): NativeTokenStorage {
+    return this.authConfig.NATIVE_STORAGE ?? AsyncStorage;
+  }
+
+  /** Reads a native key, telling a store that cannot be read (a rejected Keychain/Keystore read) apart from a missing key. */
+  private async readNativeKey(
+    key: string,
+  ): Promise<{ readable: true; value: string | null } | { readable: false }> {
+    try {
+      const data = await this.nativeStorage.getItem(key);
+      return {
+        readable: true,
+        value: data === undefined || data === null ? null : String(data),
+      };
+    } catch (error) {
+      console.error("Error reading key from native storage:", error);
+      return { readable: false };
+    }
+  }
+
   /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
   private get hostSession() {
     return (
@@ -322,7 +363,7 @@ class Auth {
   private async clearAccessToken() {
     this.clearSessionCache();
     if (this.authConfig.NATIVE_PLATFORM) {
-      await AsyncStorage.removeItem("token");
+      await this.nativeStorage.removeItem("token");
     } else if (this.hostSession) {
       removeOriginStorage(HOST_SESSION_ACCESS_KEY);
     } else {
@@ -401,10 +442,10 @@ class Auth {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
       try {
-        const data = await AsyncStorage.getItem(key);
+        const data = await this.nativeStorage.getItem(key);
         return !!data;
       } catch (error) {
-        console.error("Error checking key in AsyncStorage:", error);
+        console.error("Error checking key in native storage:", error);
         return false;
       }
     } else if (this.hostSession) {
@@ -420,14 +461,15 @@ class Auth {
   /**
    * Gets the value for a key from storage (cookie or AsyncStorage).
    * @param key The key to retrieve.
-   * @returns The value or null if not found.
+   * @returns The value, or null if it is not found or native storage cannot be read.
    * @throws {Error} If the Auth config is unavailable.
    */
   async getKeyValue(key: string) {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
-      const data = await AsyncStorage.getItem(key);
-      return data === undefined ? null : String(data);
+      // A Keychain/Keystore read can reject; callers get null, as isKeyPresent gives false.
+      const read = await this.readNativeKey(key);
+      return read.readable ? read.value : null;
     } else if (this.hostSession) {
       const storageKey = this.originStorageKey(key);
       return storageKey === null ? null : readOriginStorage(storageKey) || null;
@@ -444,7 +486,7 @@ class Auth {
   async setKeyValue(data: KeyVal) {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
-      await AsyncStorage.setItem(data.key, data.value);
+      await this.nativeStorage.setItem(data.key, data.value);
     } else if (this.hostSession) {
       const storageKey = this.originStorageKey(data.key);
       // Never a parent-domain cookie; a refresh token handed to JavaScript is not kept.
@@ -465,10 +507,15 @@ class Auth {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     this.clearSessionCache();
     if (this.authConfig.NATIVE_PLATFORM) {
+      const keys = ["token", "refresh"];
+      const customStorage = this.authConfig.NATIVE_STORAGE;
+      if (customStorage) {
+        await Promise.all(keys.map((key) => customStorage.removeItem(key)));
+        return;
+      }
       const nativeStorage = AsyncStorage as typeof AsyncStorage & {
         removeMany?: (keys: string[]) => Promise<void>;
       };
-      const keys = ["token", "refresh"];
       if (nativeStorage.removeMany) {
         await nativeStorage.removeMany(keys);
       } else {
@@ -737,7 +784,16 @@ class Auth {
   async reviveToken() {
     if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.hostSession) return this.reviveFromHostSession();
-    const isRefreshTokenPresent = await this.isKeyPresent("refresh");
+    const nativeRefresh = this.authConfig.NATIVE_PLATFORM
+      ? await this.readNativeKey("refresh")
+      : null;
+    // Storage that cannot be read (before the first unlock, a busy keystore) is not a missing credential: keep it.
+    if (nativeRefresh?.readable === false) {
+      return { status: "failed", message: "Token storage unavailable" };
+    }
+    const isRefreshTokenPresent = nativeRefresh
+      ? !!nativeRefresh.value
+      : await this.isKeyPresent("refresh");
     if (!isRefreshTokenPresent) {
       // The common way a session ends; without a redirect callers read the null token as "no permissions".
       await this.endSession();
@@ -746,7 +802,9 @@ class Auth {
         message: "Refresh token cookie, not found. Please log in",
       };
     } else {
-      const refreshToken = await this.getKeyValue("refresh");
+      const refreshToken = nativeRefresh
+        ? nativeRefresh.value
+        : await this.getKeyValue("refresh");
       if (!refreshToken) {
         await this.endSession();
         return {
@@ -926,7 +984,16 @@ class Auth {
    */
   async verifyToken() {
     if (!this.authConfig) throw AuthConfigUnavailableError();
-    const isRefreshTokenPresent = await this.isKeyPresent("refresh");
+    const nativeRefresh = this.authConfig.NATIVE_PLATFORM
+      ? await this.readNativeKey("refresh")
+      : null;
+    // As in reviveToken: unreadable native storage keeps the session.
+    if (nativeRefresh?.readable === false) {
+      return { status: "failed", message: "Token storage unavailable" };
+    }
+    const isRefreshTokenPresent = nativeRefresh
+      ? !!nativeRefresh.value
+      : await this.isKeyPresent("refresh");
     if (!isRefreshTokenPresent) {
       await this.endSession();
       return {
@@ -1214,6 +1281,19 @@ function validateAuthConfig(config: AuthConfig) {
   ) {
     throw new Error(
       "envoy-ts-auth: BROWSER_SESSION_MODE must be legacy-shared-cookie, host-session or bff-only.",
+    );
+  }
+
+  const nativeStorage = config.NATIVE_STORAGE;
+  if (
+    nativeStorage !== undefined &&
+    (nativeStorage === null ||
+      typeof nativeStorage.getItem !== "function" ||
+      typeof nativeStorage.setItem !== "function" ||
+      typeof nativeStorage.removeItem !== "function")
+  ) {
+    throw new Error(
+      "envoy-ts-auth: NATIVE_STORAGE must provide getItem, setItem and removeItem.",
     );
   }
 

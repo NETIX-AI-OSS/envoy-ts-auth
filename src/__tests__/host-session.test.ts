@@ -277,4 +277,30 @@ describe('host-session mode', () => {
     expect(await auth.getKeyValue('refresh')).toBe('native-refresh')
     expect(localStorage.length).toBe(0)
   })
+
+  it('keeps a native NATIVE_STORAGE adapter in charge of both credentials', async () => {
+    const store = new Map<string, string>()
+    const nativeStorage = {
+      getItem: vi.fn(async (key: string) => store.get(key) ?? null),
+      setItem: vi.fn(async (key: string, value: string) => {
+        store.set(key, value)
+      }),
+      removeItem: vi.fn(async (key: string) => {
+        store.delete(key)
+      }),
+    }
+    const auth = initAuth({ NATIVE_PLATFORM: true, NATIVE_STORAGE: nativeStorage })
+
+    await auth.setKeyValue({ key: 'token', value: 'secure-access' })
+    await auth.setKeyValue({ key: 'refresh', value: 'secure-refresh' })
+
+    expect(await auth.getKeyValue('token')).toBe('secure-access')
+    expect(await auth.getKeyValue('refresh')).toBe('secure-refresh')
+    expect([...store.keys()]).toEqual(['token', 'refresh'])
+    expect(localStorage.length).toBe(0)
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled()
+
+    await auth.clearCookies()
+    expect(store.size).toBe(0)
+  })
 })

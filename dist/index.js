@@ -175,6 +175,27 @@ class Auth {
     get authConfig() {
         return this.config;
     }
+    /** The native token store: `NATIVE_STORAGE` when configured, AsyncStorage otherwise. */
+    get nativeStorage() {
+        var _a;
+        return (_a = this.authConfig.NATIVE_STORAGE) !== null && _a !== void 0 ? _a : async_storage_1.default;
+    }
+    /** Reads a native key, telling a store that cannot be read (a rejected Keychain/Keystore read) apart from a missing key. */
+    readNativeKey(key) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const data = yield this.nativeStorage.getItem(key);
+                return {
+                    readable: true,
+                    value: data === undefined || data === null ? null : String(data),
+                };
+            }
+            catch (error) {
+                console.error("Error reading key from native storage:", error);
+                return { readable: false };
+            }
+        });
+    }
     /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
     get hostSession() {
         return (!this.config.NATIVE_PLATFORM &&
@@ -198,7 +219,7 @@ class Auth {
         return __awaiter(this, void 0, void 0, function* () {
             this.clearSessionCache();
             if (this.authConfig.NATIVE_PLATFORM) {
-                yield async_storage_1.default.removeItem("token");
+                yield this.nativeStorage.removeItem("token");
             }
             else if (this.hostSession) {
                 removeOriginStorage(exports.HOST_SESSION_ACCESS_KEY);
@@ -278,11 +299,11 @@ class Auth {
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
                 try {
-                    const data = yield async_storage_1.default.getItem(key);
+                    const data = yield this.nativeStorage.getItem(key);
                     return !!data;
                 }
                 catch (error) {
-                    console.error("Error checking key in AsyncStorage:", error);
+                    console.error("Error checking key in native storage:", error);
                     return false;
                 }
             }
@@ -300,7 +321,7 @@ class Auth {
     /**
      * Gets the value for a key from storage (cookie or AsyncStorage).
      * @param key The key to retrieve.
-     * @returns The value or null if not found.
+     * @returns The value, or null if it is not found or native storage cannot be read.
      * @throws {Error} If the Auth config is unavailable.
      */
     getKeyValue(key) {
@@ -308,8 +329,9 @@ class Auth {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
-                const data = yield async_storage_1.default.getItem(key);
-                return data === undefined ? null : String(data);
+                // A Keychain/Keystore read can reject; callers get null, as isKeyPresent gives false.
+                const read = yield this.readNativeKey(key);
+                return read.readable ? read.value : null;
             }
             else if (this.hostSession) {
                 const storageKey = this.originStorageKey(key);
@@ -330,7 +352,7 @@ class Auth {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
-                yield async_storage_1.default.setItem(data.key, data.value);
+                yield this.nativeStorage.setItem(data.key, data.value);
             }
             else if (this.hostSession) {
                 const storageKey = this.originStorageKey(data.key);
@@ -353,8 +375,13 @@ class Auth {
                 throw AuthConfigUnavailableError();
             this.clearSessionCache();
             if (this.authConfig.NATIVE_PLATFORM) {
-                const nativeStorage = async_storage_1.default;
                 const keys = ["token", "refresh"];
+                const customStorage = this.authConfig.NATIVE_STORAGE;
+                if (customStorage) {
+                    yield Promise.all(keys.map((key) => customStorage.removeItem(key)));
+                    return;
+                }
+                const nativeStorage = async_storage_1.default;
                 if (nativeStorage.removeMany) {
                     yield nativeStorage.removeMany(keys);
                 }
@@ -627,7 +654,16 @@ class Auth {
                 throw AuthConfigUnavailableError();
             if (this.hostSession)
                 return this.reviveFromHostSession();
-            const isRefreshTokenPresent = yield this.isKeyPresent("refresh");
+            const nativeRefresh = this.authConfig.NATIVE_PLATFORM
+                ? yield this.readNativeKey("refresh")
+                : null;
+            // Storage that cannot be read (before the first unlock, a busy keystore) is not a missing credential: keep it.
+            if ((nativeRefresh === null || nativeRefresh === void 0 ? void 0 : nativeRefresh.readable) === false) {
+                return { status: "failed", message: "Token storage unavailable" };
+            }
+            const isRefreshTokenPresent = nativeRefresh
+                ? !!nativeRefresh.value
+                : yield this.isKeyPresent("refresh");
             if (!isRefreshTokenPresent) {
                 // The common way a session ends; without a redirect callers read the null token as "no permissions".
                 yield this.endSession();
@@ -637,7 +673,9 @@ class Auth {
                 };
             }
             else {
-                const refreshToken = yield this.getKeyValue("refresh");
+                const refreshToken = nativeRefresh
+                    ? nativeRefresh.value
+                    : yield this.getKeyValue("refresh");
                 if (!refreshToken) {
                     yield this.endSession();
                     return {
@@ -814,7 +852,16 @@ class Auth {
         return __awaiter(this, void 0, void 0, function* () {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
-            const isRefreshTokenPresent = yield this.isKeyPresent("refresh");
+            const nativeRefresh = this.authConfig.NATIVE_PLATFORM
+                ? yield this.readNativeKey("refresh")
+                : null;
+            // As in reviveToken: unreadable native storage keeps the session.
+            if ((nativeRefresh === null || nativeRefresh === void 0 ? void 0 : nativeRefresh.readable) === false) {
+                return { status: "failed", message: "Token storage unavailable" };
+            }
+            const isRefreshTokenPresent = nativeRefresh
+                ? !!nativeRefresh.value
+                : yield this.isKeyPresent("refresh");
             if (!isRefreshTokenPresent) {
                 yield this.endSession();
                 return {
@@ -1084,6 +1131,14 @@ function validateAuthConfig(config) {
         config.BROWSER_SESSION_MODE !== "host-session" &&
         config.BROWSER_SESSION_MODE !== "bff-only") {
         throw new Error("envoy-ts-auth: BROWSER_SESSION_MODE must be legacy-shared-cookie, host-session or bff-only.");
+    }
+    const nativeStorage = config.NATIVE_STORAGE;
+    if (nativeStorage !== undefined &&
+        (nativeStorage === null ||
+            typeof nativeStorage.getItem !== "function" ||
+            typeof nativeStorage.setItem !== "function" ||
+            typeof nativeStorage.removeItem !== "function")) {
+        throw new Error("envoy-ts-auth: NATIVE_STORAGE must provide getItem, setItem and removeItem.");
     }
     const baseDomain = normalizeHostname(config.BASE_DOMAIN);
     const currentAppDomain = normalizeHostname(config.CURRENT_APP_DOMAIN);

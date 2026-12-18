@@ -24,7 +24,10 @@
 
 ## Optional Fields
 
-- `NATIVE_PLATFORM`: use AsyncStorage when true
+- `NATIVE_PLATFORM`: keep tokens in native storage instead of browser cookies when true
+- `NATIVE_STORAGE`: the native token store (`getItem`, `setItem`, `removeItem`), used only with
+  `NATIVE_PLATFORM`. Defaults to AsyncStorage, which is unencrypted and included in device
+  backups; pass a Keychain/Keystore-backed store such as `expo-secure-store` for shipped apps
 - `ON_LOGIN`: callback override for login redirect behavior
 - `ON_LOGOUT`: callback override for logout redirect behavior
 - `LOGOUT_ENDPOINT`: auth API endpoint for best-effort server-side access and

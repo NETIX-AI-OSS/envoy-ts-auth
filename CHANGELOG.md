@@ -12,6 +12,18 @@
   its cookie. In this mode `isKeyPresent("refresh")` is always true (the server decides) and
   `getKeyValue("refresh")` is always null. `HOST_SESSION_ACCESS_KEY` names the storage key for
   synchronous readers. Default mode and native platforms are unchanged.
+- native storage (added): `AuthConfig.NATIVE_STORAGE` takes a `NativeTokenStorage`
+  (`getItem`, `setItem`, `removeItem`) that native apps use for the access and refresh tokens
+  instead of AsyncStorage, for example a Keychain/Keystore store such as `expo-secure-store`.
+  Without it, behaviour is unchanged (AsyncStorage). `Auth.initialize` rejects an adapter that
+  lacks one of the three methods. Moving tokens an older build left in AsyncStorage is the app's
+  job.
+- native storage (fixed): `getKeyValue` returns `null` for a missing native key; it returned the
+  string `"null"` when AsyncStorage answered `null`. A native storage read that rejects (a
+  Keychain/Keystore error, e.g. before the first unlock) is logged: `getKeyValue` reads it as `null`
+  instead of rejecting out of `getUser`, `verifyToken` and `login`, and `reviveToken`/`verifyToken`
+  keep the session and return `{ status: "failed", message: "Token storage unavailable" }`, as for
+  a network error, instead of treating it as a missing refresh token and logging the user out.
 
 ## [2.0.3], 2026-09-16
 
