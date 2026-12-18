@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0], 2026-12-18
+
+- `BROWSER_SESSION_MODE: "host-session"` (new, opt-in): the browser keeps no credential another
+  subdomain can read. The refresh token is user-management's `HttpOnly` host-only cookie; the app
+  stores only its own access token in its origin's `localStorage` (`nx_access`), and gets a new one
+  from `SESSION_TOKEN_ENDPOINT` (default `/auth/session/token/`, `credentials: "include"`,
+  `X-Netix-Session: 1`). Failures are classified as on the refresh path. `logout()` calls
+  `SESSION_LOGOUT_ENDPOINT` (default `/auth/session/logout/`), which ends the session for every
+  app, and removes the legacy shared cookies. `login()` sends credentials so the auth host can set
+  its cookie. In this mode `isKeyPresent("refresh")` is always true (the server decides) and
+  `getKeyValue("refresh")` is always null. `HOST_SESSION_ACCESS_KEY` names the storage key for
+  synchronous readers. Default mode and native platforms are unchanged.
+
 ## [2.0.3], 2026-09-16
 
 - Synchronize the canonical platform permission catalog, including organization configuration,

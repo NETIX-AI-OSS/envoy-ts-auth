@@ -7,6 +7,7 @@
 ## Auth
 
 - [Auth](classes/Auth.md)
+- [HOST\_SESSION\_ACCESS\_KEY](variables/HOST_SESSION_ACCESS_KEY.md)
 - [isSessionError](functions/isSessionError.md)
 
 ## Other
@@ -34,4 +35,5 @@
 ## Types
 
 - [AuthConfig](type-aliases/AuthConfig.md)
+- [BrowserSessionMode](type-aliases/BrowserSessionMode.md)
 - [KeyVal](type-aliases/KeyVal.md)

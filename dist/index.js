@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.Auth = exports.BffAuth = void 0;
+exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.Auth = exports.HOST_SESSION_ACCESS_KEY = exports.BffAuth = void 0;
 exports.__setDefaultRetrySleepForTests = __setDefaultRetrySleepForTests;
 exports.isSessionError = isSessionError;
 const async_storage_1 = __importDefault(require("@react-native-async-storage/async-storage"));
@@ -86,6 +86,44 @@ function fetchIdempotentWithRetry(input, init, opts) {
         }
     });
 }
+/** Header user-management requires on host-session requests; a custom header makes the browser preflight them. */
+const HOST_SESSION_HEADER = "X-Netix-Session";
+/**
+ * This origin's `localStorage` key for the access token in `host-session` mode, for code that handles it
+ * synchronously, such as a sign-in page that receives the token itself. It never holds a refresh token.
+ * @category Auth
+ */
+exports.HOST_SESSION_ACCESS_KEY = "nx_access";
+const DEFAULT_SESSION_TOKEN_ENDPOINT = "/auth/session/token/";
+const DEFAULT_SESSION_LOGOUT_ENDPOINT = "/auth/session/logout/";
+/** Used when `localStorage` throws (storage disabled): the session then lasts as long as the page. */
+const memoryStorage = new Map();
+function readOriginStorage(key) {
+    var _a;
+    try {
+        return globalThis.localStorage.getItem(key);
+    }
+    catch (_b) {
+        return (_a = memoryStorage.get(key)) !== null && _a !== void 0 ? _a : null;
+    }
+}
+function writeOriginStorage(key, value) {
+    try {
+        globalThis.localStorage.setItem(key, value);
+    }
+    catch (_a) {
+        memoryStorage.set(key, value);
+    }
+}
+function removeOriginStorage(key) {
+    memoryStorage.delete(key);
+    try {
+        globalThis.localStorage.removeItem(key);
+    }
+    catch (_a) {
+        /* storage disabled: the memory copy is already gone */
+    }
+}
 /**
  * Singleton class for authentication and authorization utilities, call {@link Auth.initialize} once, then {@link Auth.getInstance} for all methods.
  * @category Auth
@@ -95,6 +133,8 @@ class Auth {
         this.cachedToken = null;
         this.tokenTimestamp = null;
         this.sessionGeneration = 0;
+        /** Host-session: the one in-flight token request, shared by concurrent callers (each would otherwise supersede the last). */
+        this.hostSessionRevive = null;
         this.userSession = null;
         // One involuntary redirect per dead session; deliberate login/logout re-arm it below.
         this.redirectInProgress = false;
@@ -135,6 +175,17 @@ class Auth {
     get authConfig() {
         return this.config;
     }
+    /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
+    get hostSession() {
+        return (!this.config.NATIVE_PLATFORM &&
+            this.config.BROWSER_SESSION_MODE === "host-session");
+    }
+    /** In host-session mode, the storage key for `key`, or `null` for the refresh token, which JavaScript never holds. */
+    originStorageKey(key) {
+        if (key === "refresh")
+            return null;
+        return key === "token" ? exports.HOST_SESSION_ACCESS_KEY : key;
+    }
     /** Drops all in-memory state; token changes must also drop the cached user, since permissions/org membership belong to the token subject that populated it. */
     clearSessionCache() {
         this.sessionGeneration += 1;
@@ -148,6 +199,9 @@ class Auth {
             this.clearSessionCache();
             if (this.authConfig.NATIVE_PLATFORM) {
                 yield async_storage_1.default.removeItem("token");
+            }
+            else if (this.hostSession) {
+                removeOriginStorage(exports.HOST_SESSION_ACCESS_KEY);
             }
             else {
                 Cookies.remove("token", cookieAttributes(this.authConfig));
@@ -232,6 +286,11 @@ class Auth {
                     return false;
                 }
             }
+            else if (this.hostSession) {
+                const storageKey = this.originStorageKey(key);
+                // The refresh credential is the auth host's HttpOnly cookie: JavaScript cannot see it, the server decides.
+                return storageKey === null ? true : readOriginStorage(storageKey) !== null;
+            }
             else {
                 const cookies = document.cookie.split(";").map((c) => c.trim());
                 return cookies.some((c) => c.startsWith(`${key}=`));
@@ -252,6 +311,10 @@ class Auth {
                 const data = yield async_storage_1.default.getItem(key);
                 return data === undefined ? null : String(data);
             }
+            else if (this.hostSession) {
+                const storageKey = this.originStorageKey(key);
+                return storageKey === null ? null : readOriginStorage(storageKey) || null;
+            }
             else {
                 return Cookies.get(key) || null;
             }
@@ -268,6 +331,12 @@ class Auth {
                 throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
                 yield async_storage_1.default.setItem(data.key, data.value);
+            }
+            else if (this.hostSession) {
+                const storageKey = this.originStorageKey(data.key);
+                // Never a parent-domain cookie; a refresh token handed to JavaScript is not kept.
+                if (storageKey !== null)
+                    writeOriginStorage(storageKey, data.value);
             }
             else {
                 Cookies.set(data.key, data.value, Object.assign(Object.assign({}, cookieAttributes(this.authConfig)), { expires: data.maxAge ? Number(data.maxAge) / (60 * 60 * 24) : undefined }));
@@ -292,6 +361,10 @@ class Auth {
                 else {
                     yield nativeStorage.multiRemove(keys);
                 }
+            }
+            else if (this.hostSession) {
+                // Local only: the legacy cookies may still serve apps that have not migrated; logout() removes them.
+                removeOriginStorage(exports.HOST_SESSION_ACCESS_KEY);
             }
             else {
                 Cookies.remove("token", cookieAttributes(this.authConfig));
@@ -552,6 +625,8 @@ class Auth {
         return __awaiter(this, void 0, void 0, function* () {
             if (!this.authConfig)
                 throw AuthConfigUnavailableError();
+            if (this.hostSession)
+                return this.reviveFromHostSession();
             const isRefreshTokenPresent = yield this.isKeyPresent("refresh");
             if (!isRefreshTokenPresent) {
                 // The common way a session ends; without a redirect callers read the null token as "no permissions".
@@ -638,6 +713,95 @@ class Auth {
                     // Offline or a dropped connection says nothing about the refresh token; leave it alone.
                     return { status: "failed", message: "Unable to refresh session" };
                 }
+            }
+        });
+    }
+    /**
+     * Host-session revive: asks the auth host for an access token with its HttpOnly session cookie. Same classification
+     * as the refresh path: retryable statuses and network errors keep the session, any other failure ends it.
+     */
+    reviveFromHostSession() {
+        if (!this.hostSessionRevive) {
+            this.hostSessionRevive = this.mintFromHostSession().finally(() => {
+                this.hostSessionRevive = null;
+            });
+        }
+        return this.hostSessionRevive;
+    }
+    mintFromHostSession() {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            // Token is untrusted; clear it before the call so it can't be reused.
+            yield this.clearAccessToken();
+            // A logout or token change while the call is in flight wins: its result must not repopulate the session (INV-4).
+            const generation = this.sessionGeneration;
+            const superseded = () => generation !== this.sessionGeneration;
+            let response;
+            try {
+                response = yield fetch(`${this.authConfig.AUTH_BASE_URL}${(_a = this.authConfig.SESSION_TOKEN_ENDPOINT) !== null && _a !== void 0 ? _a : DEFAULT_SESSION_TOKEN_ENDPOINT}`, {
+                    method: "POST",
+                    // The one credential is the auth host's HttpOnly cookie; the custom header forces a CORS preflight,
+                    // so only origins user-management lists ever send this request.
+                    credentials: "include",
+                    headers: { [HOST_SESSION_HEADER]: "1" },
+                });
+            }
+            catch (error) {
+                console.error("envoy-ts-auth-reviveToken error: ", error);
+                return { status: "failed", message: "Unable to refresh session" };
+            }
+            if (superseded()) {
+                return { status: "failed", message: "Session changed" };
+            }
+            if (response.ok) {
+                let data = null;
+                try {
+                    data = yield response.json();
+                }
+                catch (_b) {
+                    data = null;
+                }
+                if (superseded()) {
+                    return { status: "failed", message: "Session changed" };
+                }
+                if (data && typeof data.access === "string" && data.access) {
+                    yield this.setKeyValue({ key: "token", value: data.access });
+                    this.cachedToken = data.access;
+                    this.tokenTimestamp = Date.now();
+                    return data.access;
+                }
+                yield this.endSession();
+                return { status: "failed", message: "Invalid session response" };
+            }
+            if (isRetryableStatus(response.status)) {
+                return { status: response.status };
+            }
+            yield this.endSession();
+            return { status: response.status };
+        });
+    }
+    /** Host-session logout: the auth host ends the session for every app, even without a live access token. */
+    revokeHostSession(accessToken, legacyRefreshToken) {
+        return __awaiter(this, void 0, void 0, function* () {
+            var _a;
+            const headers = {
+                "Content-Type": "application/json",
+                [HOST_SESSION_HEADER]: "1",
+            };
+            if (accessToken) {
+                headers.Authorization = `Bearer ${accessToken}`;
+            }
+            try {
+                yield fetch(`${this.authConfig.AUTH_BASE_URL}${(_a = this.authConfig.SESSION_LOGOUT_ENDPOINT) !== null && _a !== void 0 ? _a : DEFAULT_SESSION_LOGOUT_ENDPOINT}`, {
+                    method: "POST",
+                    // Deliberately both: the cookie names the session to end, the bearer is revoked with it.
+                    credentials: "include",
+                    headers,
+                    body: JSON.stringify(legacyRefreshToken ? { refresh: legacyRefreshToken } : {}),
+                });
+            }
+            catch (error) {
+                console.error("envoy-ts-auth-logout revoke error: ", error);
             }
         });
     }
@@ -744,6 +908,17 @@ class Auth {
             catch (error) {
                 console.error("envoy-ts-auth-logout storage error: ", error);
             }
+            if (this.hostSession) {
+                // A not-yet-migrated app's shared cookies belong to the same sign-in: log out means everywhere.
+                const legacyRefreshToken = Cookies.get("refresh") || null;
+                yield this.clearCookies();
+                Cookies.remove("token", cookieAttributes(this.authConfig));
+                Cookies.remove("refresh", cookieAttributes(this.authConfig));
+                yield this.revokeHostSession(accessToken, legacyRefreshToken);
+                this.redirectInProgress = false;
+                this.redirectToLoginPage();
+                return;
+            }
             // Clear local creds first; a slow auth service can't stay logged in.
             yield this.clearCookies();
             yield this.revokeServerSession(accessToken, refreshToken);
@@ -766,7 +941,8 @@ class Auth {
             try {
                 const response = yield fetch(`${this.authConfig.AUTH_BASE_URL}${this.authConfig.TOKEN_ENDPOINT}`, {
                     method: "POST",
-                    credentials: "omit",
+                    // Host-session: the response's HttpOnly session cookie must be stored on the auth host.
+                    credentials: this.hostSession ? "include" : "omit",
                     headers: {
                         "Content-Type": "application/json",
                     },
@@ -905,8 +1081,9 @@ function validateAuthConfig(config) {
     }
     if (config.BROWSER_SESSION_MODE !== undefined &&
         config.BROWSER_SESSION_MODE !== "legacy-shared-cookie" &&
+        config.BROWSER_SESSION_MODE !== "host-session" &&
         config.BROWSER_SESSION_MODE !== "bff-only") {
-        throw new Error("envoy-ts-auth: BROWSER_SESSION_MODE must be legacy-shared-cookie or bff-only.");
+        throw new Error("envoy-ts-auth: BROWSER_SESSION_MODE must be legacy-shared-cookie, host-session or bff-only.");
     }
     const baseDomain = normalizeHostname(config.BASE_DOMAIN);
     const currentAppDomain = normalizeHostname(config.CURRENT_APP_DOMAIN);

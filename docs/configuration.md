@@ -29,6 +29,16 @@
 - `ON_LOGOUT`: callback override for logout redirect behavior
 - `LOGOUT_ENDPOINT`: auth API endpoint for best-effort server-side access and
   refresh-token revocation (for example `/auth/logout/`)
+- `BROWSER_SESSION_MODE`: where a browser keeps the session (native ignores it).
+  `legacy-shared-cookie` (default) uses the JavaScript-readable `token`/`refresh`
+  cookies on `COOKIE_DOMAIN`. `host-session` keeps the refresh token in the auth
+  host's own `HttpOnly` cookie and only this origin's access token in
+  `localStorage` (`nx_access`), so script on one subdomain cannot read another
+  app's session. `bff-only` disables browser `Auth` (use `BffAuth`).
+- `SESSION_TOKEN_ENDPOINT` / `SESSION_LOGOUT_ENDPOINT`: `host-session` endpoints,
+  default `/auth/session/token/` and `/auth/session/logout/`. Both are sent with
+  `credentials: "include"` and an `X-Netix-Session: 1` header; the auth host must
+  allow that header and the app's exact origin in CORS with credentials.
 
 ## Recommended Defaults
 
