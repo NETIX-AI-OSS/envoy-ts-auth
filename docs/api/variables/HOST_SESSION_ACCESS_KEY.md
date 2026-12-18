@@ -10,5 +10,5 @@
 
 Defined in: src/index.ts:131
 
-This origin's `localStorage` key for the access token in `host-session` mode, for code that must read it
-synchronously; write it only through [Auth.setKeyValue](../classes/Auth.md#setkeyvalue).
+This origin's `localStorage` key for the access token in `host-session` mode, for code that handles it
+synchronously, such as a sign-in page that receives the token itself. It never holds a refresh token.

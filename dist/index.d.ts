@@ -19,8 +19,8 @@ export type KeyVal = {
  */
 export type BrowserSessionMode = "legacy-shared-cookie" | "host-session" | "bff-only";
 /**
- * This origin's `localStorage` key for the access token in `host-session` mode, for code that must read it
- * synchronously; write it only through {@link Auth.setKeyValue}.
+ * This origin's `localStorage` key for the access token in `host-session` mode, for code that handles it
+ * synchronously, such as a sign-in page that receives the token itself. It never holds a refresh token.
  * @category Auth
  */
 export declare const HOST_SESSION_ACCESS_KEY = "nx_access";
