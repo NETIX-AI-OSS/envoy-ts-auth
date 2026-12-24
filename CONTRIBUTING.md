@@ -9,6 +9,9 @@ Thanks for contributing to `envoy-ts-auth`.
 3. Make minimal, reviewable commits.
 4. Open a pull request with clear context, test notes, and docs updates.
 
+CI does not run on pull requests opened from a fork. No automated checks run on such a pull
+request until a maintainer brings the branch into this repository.
+
 ## Development Setup
 
 ```bash
