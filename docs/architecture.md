@@ -9,10 +9,11 @@
 ## Core Components
 
 - `BffAuth`: browser entrypoint using server-managed HttpOnly sessions.
-- `Auth` singleton: native token lifecycle entrypoint; legacy browser storage requires an explicit insecure escape hatch.
+- `Auth` singleton: token lifecycle entrypoint for native apps and for browser apps that have not moved to a BFF. Browser `Auth` works by default (`BROWSER_SESSION_MODE: "legacy-shared-cookie"`); `Auth.initialize` throws in a browser only in `bff-only` mode.
 - Storage adapter behavior:
-  - Browser: no token storage; same-origin BFF cookies are inaccessible to JavaScript.
-  - Native: `@react-native-async-storage/async-storage`
+  - Browser with `BffAuth`: no token storage; same-origin BFF cookies are inaccessible to JavaScript.
+  - Browser with `Auth`: `token`/`refresh` cookies on `COOKIE_DOMAIN` in `legacy-shared-cookie` mode; only the access token, in `localStorage` (`nx_access`), in `host-session` mode.
+  - Native: `@react-native-async-storage/async-storage`, or the `NATIVE_STORAGE` adapter when set
 - Network calls: direct `fetch` to token, verify, and refresh endpoints (configurable via `TOKEN_ENDPOINT`, `VERIFY_ENDPOINT`, `REFRESH_ENDPOINT`), and user endpoint (hard-coded to `AUTH_BASE_URL + /auth/me/`).
 - `LocaleRuntime`: an optional, framework-neutral organization locale client
   with injected token, fetch, and async storage providers. Its cache is scoped
