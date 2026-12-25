@@ -4,6 +4,8 @@ packages:
 autoInstallPeers: false
 
 overrides:
+  # Keep the existing minimum for Vite's optional YAML peer under pnpm.
+  yaml: ">=2.8.3"
   # Upstream fixes for the November 2026 Dependabot advisories.
   # minimatch re-raised to 11.0.10 for the December 2026 advisories:
   # CVE-2026-140008 (high, quadratic wildcard compile time), CVE-2026-140006 and

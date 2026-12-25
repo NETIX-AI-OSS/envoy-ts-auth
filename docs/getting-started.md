@@ -2,20 +2,14 @@
 
 ## Prerequisites
 
-- Node.js 18+
-- Yarn 1+ (or npm equivalent)
+- Node.js 22 LTS or newer
+- pnpm 11.8.0
 - An auth backend exposing token, verify, and refresh endpoints
 
 ## Install
 
 ```bash
-yarn add github:NETIX-AI-OSS/envoy-ts-auth
-```
-
-Alternative:
-
-```bash
-npm i github:NETIX-AI-OSS/envoy-ts-auth
+pnpm add github:NETIX-AI-OSS/envoy-ts-auth
 ```
 
 ## Bootstrapping

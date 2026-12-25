@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  yaml: '>=2.8.3'
   minimatch: 11.0.10
   markdown-it: 14.3.3
   brace-expansion: 5.0.12
@@ -695,7 +696,7 @@ packages:
       sugarss: ^5.0.0
       terser: ^5.16.0
       tsx: ^4.8.1
-      yaml: ^2.4.2
+      yaml: '>=2.8.3'
     peerDependenciesMeta:
       '@types/node':
         optional: true
