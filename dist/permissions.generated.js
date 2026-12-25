@@ -72,6 +72,7 @@ exports.PERMISSIONS = [
     "complaint-work-order-edit",
     "complaint-work-order-view",
     "contract-edit",
+    "contract-financials-view",
     "contract-quotation-configuration-edit",
     "contract-quotation-configuration-view",
     "contract-report-template-configuration-edit",
@@ -415,6 +416,7 @@ exports.PERMISSIONS_BY_MODULE = {
     "Contract": [
         "building-type-write",
         "contract-edit",
+        "contract-financials-view",
         "contract-quotation-configuration-edit",
         "contract-quotation-configuration-view",
         "contract-report-template-configuration-edit",
