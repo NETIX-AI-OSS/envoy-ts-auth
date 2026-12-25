@@ -15,8 +15,6 @@ It is maintained in the open by NETIX.AI OSS and designed for teams that need a 
 
 ```bash
 pnpm add github:NETIX-AI-OSS/envoy-ts-auth
-# or
-npm i github:NETIX-AI-OSS/envoy-ts-auth
 ```
 
 The package is currently distributed as GitHub source (no npm release yet).

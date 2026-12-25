@@ -35,9 +35,6 @@
     "vitest": "5.1.0",
     "vite": "^8.3.5"
   },
-  "resolutions": {
-    "yaml": ">=2.8.3"
-  },
   "bugs": {
     "url": "https://github.com/NETIX-AI-OSS/envoy-ts-auth/issues"
   },
