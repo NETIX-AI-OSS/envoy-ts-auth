@@ -6,7 +6,7 @@
 
 # Interface: AsyncStorageLike
 
-Defined in: [src/locale.ts:45](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L45)
+Defined in: [src/locale.ts:45](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L45)
 
 React Native AsyncStorage-compatible subset.
 
@@ -16,7 +16,7 @@ React Native AsyncStorage-compatible subset.
 
 > **getItem**(`key`): `Promise`\<`string` \| `null`\>
 
-Defined in: [src/locale.ts:46](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L46)
+Defined in: [src/locale.ts:46](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L46)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [src/locale.ts:46](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **removeItem**(`key`): `Promise`\<`void`\>
 
-Defined in: [src/locale.ts:48](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L48)
+Defined in: [src/locale.ts:48](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L48)
 
 #### Parameters
 
@@ -52,7 +52,7 @@ Defined in: [src/locale.ts:48](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **setItem**(`key`, `value`): `Promise`\<`void`\>
 
-Defined in: [src/locale.ts:47](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L47)
+Defined in: [src/locale.ts:47](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L47)
 
 #### Parameters
 

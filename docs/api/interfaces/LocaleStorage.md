@@ -6,7 +6,7 @@
 
 # Interface: LocaleStorage
 
-Defined in: [src/locale.ts:38](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L38)
+Defined in: [src/locale.ts:38](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L38)
 
 Minimal asynchronous storage contract shared by browsers and React Native.
 
@@ -16,7 +16,7 @@ Minimal asynchronous storage contract shared by browsers and React Native.
 
 > **getItem**(`key`): `Promise`\<`string` \| `null`\>
 
-Defined in: [src/locale.ts:39](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L39)
+Defined in: [src/locale.ts:39](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L39)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [src/locale.ts:39](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **removeItem**(`key`): `Promise`\<`void`\>
 
-Defined in: [src/locale.ts:41](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L41)
+Defined in: [src/locale.ts:41](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L41)
 
 #### Parameters
 
@@ -52,7 +52,7 @@ Defined in: [src/locale.ts:41](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **setItem**(`key`, `value`): `Promise`\<`void`\>
 
-Defined in: [src/locale.ts:40](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L40)
+Defined in: [src/locale.ts:40](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L40)
 
 #### Parameters
 

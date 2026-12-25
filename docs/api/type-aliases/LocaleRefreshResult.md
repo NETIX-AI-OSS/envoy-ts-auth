@@ -8,7 +8,7 @@
 
 > **LocaleRefreshResult** = `object`
 
-Defined in: [src/locale.ts:114](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L114)
+Defined in: [src/locale.ts:114](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L114)
 
 ## Properties
 
@@ -16,7 +16,7 @@ Defined in: [src/locale.ts:114](https://github.com/NETIX-AI-OSS/envoy-ts-auth/bl
 
 > **locale**: [`EffectiveLocale`](EffectiveLocale.md)
 
-Defined in: [src/locale.ts:115](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L115)
+Defined in: [src/locale.ts:115](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L115)
 
 ***
 
@@ -24,7 +24,7 @@ Defined in: [src/locale.ts:115](https://github.com/NETIX-AI-OSS/envoy-ts-auth/bl
 
 > **notModified**: `boolean`
 
-Defined in: [src/locale.ts:117](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L117)
+Defined in: [src/locale.ts:117](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L117)
 
 ***
 
@@ -32,4 +32,4 @@ Defined in: [src/locale.ts:117](https://github.com/NETIX-AI-OSS/envoy-ts-auth/bl
 
 > **source**: `"network"` \| `"cache"`
 
-Defined in: [src/locale.ts:116](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d8cdfa68c56059874969015c87d297487959fab2/src/locale.ts#L116)
+Defined in: [src/locale.ts:116](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L116)

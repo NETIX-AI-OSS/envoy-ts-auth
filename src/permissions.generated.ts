@@ -70,6 +70,7 @@ export const PERMISSIONS = [
   "complaint-work-order-edit",
   "complaint-work-order-view",
   "contract-edit",
+  "contract-financials-view",
   "contract-quotation-configuration-edit",
   "contract-quotation-configuration-view",
   "contract-report-template-configuration-edit",
@@ -417,6 +418,7 @@ export const PERMISSIONS_BY_MODULE: Readonly<Record<string, readonly Permission[
   "Contract": [
     "building-type-write",
     "contract-edit",
+    "contract-financials-view",
     "contract-quotation-configuration-edit",
     "contract-quotation-configuration-view",
     "contract-report-template-configuration-edit",
