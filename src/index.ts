@@ -118,16 +118,6 @@ export type NativeTokenStorage = {
   removeItem(key: string): Promise<void>;
 };
 
-/** Shape of an error object returned from an API response. */
-type ErrorHandler = {
-  response: {
-    status: number;
-    data: {
-      messages: string[];
-    };
-  };
-};
-
 /**
  * Where a browser keeps its session, see {@link AuthConfig.BROWSER_SESSION_MODE}.
  * @category Types
@@ -415,7 +405,6 @@ class Auth {
    * @returns Object of cookie key-value pairs or message if unavailable.
    */
   allCookies() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
       return { message: "Unavailable" };
     }
@@ -436,10 +425,8 @@ class Auth {
    * Checks whether a given key is present in the storage (cookie or AsyncStorage).
    * @param key - The key to check for presence.
    * @returns A promise that resolves to `true` if the key is present, otherwise `false`.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async isKeyPresent(key: string) {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
       try {
         const data = await this.nativeStorage.getItem(key);
@@ -462,10 +449,8 @@ class Auth {
    * Gets the value for a key from storage (cookie or AsyncStorage).
    * @param key The key to retrieve.
    * @returns The value, or null if it is not found or native storage cannot be read.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async getKeyValue(key: string) {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
       // A Keychain/Keystore read can reject; callers get null, as isKeyPresent gives false.
       const read = await this.readNativeKey(key);
@@ -481,10 +466,8 @@ class Auth {
   /**
    * Sets a key-value pair in storage (cookie or AsyncStorage).
    * @param data The key, value, and optional maxAge.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async setKeyValue(data: KeyVal) {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.NATIVE_PLATFORM) {
       await this.nativeStorage.setItem(data.key, data.value);
     } else if (this.hostSession) {
@@ -501,10 +484,8 @@ class Auth {
 
   /**
    * Clears authentication cookies or AsyncStorage tokens.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async clearCookies() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     this.clearSessionCache();
     if (this.authConfig.NATIVE_PLATFORM) {
       const keys = ["token", "refresh"];
@@ -532,10 +513,8 @@ class Auth {
 
   /**
    * Redirects the user to the login page or calls ON_LOGOUT callback; a no-op once a redirect is under way, or when the login page is the page already showing.
-   * @throws {Error} If the Auth config is unavailable.
    */
   redirectToLoginPage() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.redirectInProgress) return;
     if (this.authConfig.ON_LOGOUT instanceof Function) {
       this.redirectInProgress = true;
@@ -565,10 +544,8 @@ class Auth {
 
   /**
    * Redirects the user to the source page or calls ON_LOGIN callback.
-   * @throws {Error} If the Auth config is unavailable.
    */
   redirectToSourcePage() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.authConfig.ON_LOGIN instanceof Function) {
       return this.authConfig.ON_LOGIN();
     }
@@ -585,10 +562,8 @@ class Auth {
   /**
    * Gets the current user from the API or cache; only a 401 triggers the login redirect, other failures (403/429/5xx) resolve to `null`.
    * @returns The user object or null if not found.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async getUser() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     try {
       const beforeLookup = this.sessionGeneration;
       const token = await this.getToken();
@@ -642,18 +617,15 @@ class Auth {
         await this.endSession();
       }
     } catch (error: unknown) {
-      const err = error as ErrorHandler;
-      console.error("envoy-ts-auth-getUser error: ", err);
+      console.error("envoy-ts-auth-getUser error: ", error);
     }
   }
 
   /**
    * Gets the permissions for the current user.
    * @returns Array of permissions or empty array.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async getPermissions() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     try {
       const user = await this.getUser();
       if (user) {
@@ -670,8 +642,7 @@ class Auth {
         return Array.from(new Set(normalized));
       }
     } catch (error: unknown) {
-      const err = error as ErrorHandler;
-      console.error("Unable to get permissions: ", err);
+      console.error("Unable to get permissions: ", error);
     }
   }
 
@@ -703,10 +674,8 @@ class Auth {
   /**
    * Gets the groups for the current user.
    * @returns Array of group names or empty array.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async getGroups() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     try {
       const user = await this.getUser();
       if (user) {
@@ -716,15 +685,13 @@ class Auth {
         return groups;
       }
     } catch (error: unknown) {
-      const err = error as ErrorHandler;
-      console.error("Unable to get groups: ", err);
+      console.error("Unable to get groups: ", error);
     }
   }
 
   /**
    * Gets the current access token from storage or API.
    * @returns The access token string or null.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async getToken() {
     const currentTime = Date.now();
@@ -740,7 +707,6 @@ class Auth {
       }
       this.clearSessionCache();
     }
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     const isPresent = await this.isKeyPresent("token");
     if (isPresent) {
       const token = await this.getKeyValue("token");
@@ -759,8 +725,7 @@ class Auth {
           },
         );
       } catch (error: unknown) {
-        const err = error as ErrorHandler;
-        console.error("envoy-ts-auth-getToken verify error: ", err);
+        console.error("envoy-ts-auth-getToken verify error: ", error);
       }
       if (response?.status === 200) {
         this.cachedToken = token;
@@ -779,10 +744,8 @@ class Auth {
   /**
    * Attempts to revive the access token using the refresh token; a missing or rejected refresh token ends the session and redirects, while a server or network failure keeps it for a later attempt.
    * @returns The new access token or error status/message.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async reviveToken() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     if (this.hostSession) return this.reviveFromHostSession();
     const nativeRefresh = this.authConfig.NATIVE_PLATFORM
       ? await this.readNativeKey("refresh")
@@ -828,7 +791,6 @@ class Auth {
           },
         );
         if (response) {
-          if (!this.authConfig) throw AuthConfigUnavailableError();
           if (response.ok) {
             const data = await response.json();
             if (data && data.access) {
@@ -856,18 +818,10 @@ class Auth {
           if (isRetryableStatus(response.status)) {
             return { status: response.status };
           }
-          if (response.status === 401) {
-            await this.endSession();
-            return { status: response.status };
-          }
-          if (response?.status === 403) {
-            await this.endSession();
-            return { status: response?.status };
-          }
           if (response.status === 404) {
             await this.endSession();
             return {
-              status: response?.status,
+              status: response.status,
               message: "Cookie not found, please log in",
             };
           }
@@ -875,8 +829,7 @@ class Auth {
           return { status: response.status };
         }
       } catch (error: unknown) {
-        const err = error as ErrorHandler;
-        console.error("envoy-ts-auth-reviveToken error: ", err);
+        console.error("envoy-ts-auth-reviveToken error: ", error);
         // Offline or a dropped connection says nothing about the refresh token; leave it alone.
         return { status: "failed", message: "Unable to refresh session" };
       }
@@ -980,10 +933,8 @@ class Auth {
   /**
    * Verifies the current access token, revives if needed; classifies failures exactly as {@link Auth.reviveToken} does.
    * @returns Status object indicating result.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async verifyToken() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     const nativeRefresh = this.authConfig.NATIVE_PLATFORM
       ? await this.readNativeKey("refresh")
       : null;
@@ -1043,25 +994,16 @@ class Auth {
           if (isRetryableStatus(response.status)) {
             return { status: response.status };
           }
-          if (response?.status === 401) {
+          if (response.status === 401) {
             const revivedToken = await this.reviveToken();
             return typeof revivedToken === "string"
               ? { status: "ok" }
               : { status: response.status };
           }
-          if (response?.status === 403) {
-            await this.endSession();
-            return { status: response?.status };
-          }
-          if (response?.status === 404) {
-            await this.endSession();
-            return { status: response?.status };
-          }
           await this.endSession();
           return { status: response.status };
         } catch (error: unknown) {
-          const err = error as ErrorHandler;
-          console.error("envoy-ts-auth-verifyToken error: ", err);
+          console.error("envoy-ts-auth-verifyToken error: ", error);
           return { status: "failed" };
         }
       }
@@ -1070,10 +1012,8 @@ class Auth {
 
   /**
    * Logs out the user: clears local storage, best-effort revokes the server session, then always redirects to login, even when an expiry redirect already fired.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async logout() {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     let accessToken: string | null = null;
     let refreshToken: string | null = null;
     try {
@@ -1106,10 +1046,8 @@ class Auth {
    * @param username The username.
    * @param password The password.
    * @returns True if login successful, false otherwise.
-   * @throws {Error} If the Auth config is unavailable.
    */
   async login(username: string, password: string) {
-    if (!this.authConfig) throw AuthConfigUnavailableError();
     try {
       const response = await fetch(
         `${this.authConfig.AUTH_BASE_URL}${this.authConfig.TOKEN_ENDPOINT}`,
@@ -1124,7 +1062,6 @@ class Auth {
         },
       );
       if (response) {
-        if (!this.authConfig) throw AuthConfigUnavailableError();
         if (response.status === 200) {
           const data = await response.json();
           if (data.refresh === undefined) {
@@ -1160,8 +1097,7 @@ class Auth {
         }
       }
     } catch (error: unknown) {
-      const err = error as ErrorHandler;
-      console.error("envoy-ts-auth-login error: ", err);
+      console.error("envoy-ts-auth-login error: ", error);
       await this.clearCookies();
       return false;
     }
@@ -1176,7 +1112,6 @@ class Auth {
     try {
       const token = await this.getToken();
       if (token) {
-        if (!this.authConfig) throw AuthConfigUnavailableError();
         const searchParams = new URLSearchParams(location.search);
         const sourceUrl =
           getValidatedRedirectUrl(
@@ -1242,10 +1177,6 @@ function cookieAttributes(config: AuthConfig): Cookies.CookieAttributes {
     secure: config.COOKIE_SECURE,
     sameSite: config.COOKIE_SECURE ? "None" : "Lax",
   };
-}
-
-function AuthConfigUnavailableError() {
-  return new Error(ERROR_MESSAGES.CONFIG_UNAVAILABLE);
 }
 
 /** Validates required AuthConfig fields and BASE_DOMAIN/CURRENT_APP_DOMAIN format; throws if invalid. */

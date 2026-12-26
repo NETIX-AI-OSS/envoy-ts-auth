@@ -167,47 +167,39 @@ declare class Auth {
      * Checks whether a given key is present in the storage (cookie or AsyncStorage).
      * @param key - The key to check for presence.
      * @returns A promise that resolves to `true` if the key is present, otherwise `false`.
-     * @throws {Error} If the Auth config is unavailable.
      */
     isKeyPresent(key: string): Promise<boolean>;
     /**
      * Gets the value for a key from storage (cookie or AsyncStorage).
      * @param key The key to retrieve.
      * @returns The value, or null if it is not found or native storage cannot be read.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getKeyValue(key: string): Promise<string | null>;
     /**
      * Sets a key-value pair in storage (cookie or AsyncStorage).
      * @param data The key, value, and optional maxAge.
-     * @throws {Error} If the Auth config is unavailable.
      */
     setKeyValue(data: KeyVal): Promise<void>;
     /**
      * Clears authentication cookies or AsyncStorage tokens.
-     * @throws {Error} If the Auth config is unavailable.
      */
     clearCookies(): Promise<void>;
     /**
      * Redirects the user to the login page or calls ON_LOGOUT callback; a no-op once a redirect is under way, or when the login page is the page already showing.
-     * @throws {Error} If the Auth config is unavailable.
      */
     redirectToLoginPage(): void;
     /**
      * Redirects the user to the source page or calls ON_LOGIN callback.
-     * @throws {Error} If the Auth config is unavailable.
      */
     redirectToSourcePage(): void;
     /**
      * Gets the current user from the API or cache; only a 401 triggers the login redirect, other failures (403/429/5xx) resolve to `null`.
      * @returns The user object or null if not found.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getUser(): Promise<any>;
     /**
      * Gets the permissions for the current user.
      * @returns Array of permissions or empty array.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getPermissions(): Promise<string[] | undefined>;
     /**
@@ -226,19 +218,16 @@ declare class Auth {
     /**
      * Gets the groups for the current user.
      * @returns Array of group names or empty array.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getGroups(): Promise<string[] | undefined>;
     /**
      * Gets the current access token from storage or API.
      * @returns The access token string or null.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getToken(): Promise<string | null>;
     /**
      * Attempts to revive the access token using the refresh token; a missing or rejected refresh token ends the session and redirects, while a server or network failure keeps it for a later attempt.
      * @returns The new access token or error status/message.
-     * @throws {Error} If the Auth config is unavailable.
      */
     reviveToken(): Promise<any>;
     /**
@@ -252,7 +241,6 @@ declare class Auth {
     /**
      * Verifies the current access token, revives if needed; classifies failures exactly as {@link Auth.reviveToken} does.
      * @returns Status object indicating result.
-     * @throws {Error} If the Auth config is unavailable.
      */
     verifyToken(): Promise<{
         status: string;
@@ -266,7 +254,6 @@ declare class Auth {
     }>;
     /**
      * Logs out the user: clears local storage, best-effort revokes the server session, then always redirects to login, even when an expiry redirect already fired.
-     * @throws {Error} If the Auth config is unavailable.
      */
     logout(): Promise<void>;
     /**
@@ -274,7 +261,6 @@ declare class Auth {
      * @param username The username.
      * @param password The password.
      * @returns True if login successful, false otherwise.
-     * @throws {Error} If the Auth config is unavailable.
      */
     login(username: string, password: string): Promise<boolean | undefined>;
     /**

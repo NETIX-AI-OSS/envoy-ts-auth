@@ -268,8 +268,6 @@ class Auth {
      * @returns Object of cookie key-value pairs or message if unavailable.
      */
     allCookies() {
-        if (!this.authConfig)
-            throw AuthConfigUnavailableError();
         if (this.authConfig.NATIVE_PLATFORM) {
             return { message: "Unavailable" };
         }
@@ -291,12 +289,9 @@ class Auth {
      * Checks whether a given key is present in the storage (cookie or AsyncStorage).
      * @param key - The key to check for presence.
      * @returns A promise that resolves to `true` if the key is present, otherwise `false`.
-     * @throws {Error} If the Auth config is unavailable.
      */
     isKeyPresent(key) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
                 try {
                     const data = yield this.nativeStorage.getItem(key);
@@ -322,12 +317,9 @@ class Auth {
      * Gets the value for a key from storage (cookie or AsyncStorage).
      * @param key The key to retrieve.
      * @returns The value, or null if it is not found or native storage cannot be read.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getKeyValue(key) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
                 // A Keychain/Keystore read can reject; callers get null, as isKeyPresent gives false.
                 const read = yield this.readNativeKey(key);
@@ -345,12 +337,9 @@ class Auth {
     /**
      * Sets a key-value pair in storage (cookie or AsyncStorage).
      * @param data The key, value, and optional maxAge.
-     * @throws {Error} If the Auth config is unavailable.
      */
     setKeyValue(data) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             if (this.authConfig.NATIVE_PLATFORM) {
                 yield this.nativeStorage.setItem(data.key, data.value);
             }
@@ -367,12 +356,9 @@ class Auth {
     }
     /**
      * Clears authentication cookies or AsyncStorage tokens.
-     * @throws {Error} If the Auth config is unavailable.
      */
     clearCookies() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             this.clearSessionCache();
             if (this.authConfig.NATIVE_PLATFORM) {
                 const keys = ["token", "refresh"];
@@ -401,11 +387,8 @@ class Auth {
     }
     /**
      * Redirects the user to the login page or calls ON_LOGOUT callback; a no-op once a redirect is under way, or when the login page is the page already showing.
-     * @throws {Error} If the Auth config is unavailable.
      */
     redirectToLoginPage() {
-        if (!this.authConfig)
-            throw AuthConfigUnavailableError();
         if (this.redirectInProgress)
             return;
         if (this.authConfig.ON_LOGOUT instanceof Function) {
@@ -429,12 +412,9 @@ class Auth {
     }
     /**
      * Redirects the user to the source page or calls ON_LOGIN callback.
-     * @throws {Error} If the Auth config is unavailable.
      */
     redirectToSourcePage() {
         var _a;
-        if (!this.authConfig)
-            throw AuthConfigUnavailableError();
         if (this.authConfig.ON_LOGIN instanceof Function) {
             return this.authConfig.ON_LOGIN();
         }
@@ -446,13 +426,10 @@ class Auth {
     /**
      * Gets the current user from the API or cache; only a 401 triggers the login redirect, other failures (403/429/5xx) resolve to `null`.
      * @returns The user object or null if not found.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getUser() {
         return __awaiter(this, void 0, void 0, function* () {
             var _a, _b;
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             try {
                 const beforeLookup = this.sessionGeneration;
                 const token = yield this.getToken();
@@ -501,20 +478,16 @@ class Auth {
                 }
             }
             catch (error) {
-                const err = error;
-                console.error("envoy-ts-auth-getUser error: ", err);
+                console.error("envoy-ts-auth-getUser error: ", error);
             }
         });
     }
     /**
      * Gets the permissions for the current user.
      * @returns Array of permissions or empty array.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getPermissions() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             try {
                 const user = yield this.getUser();
                 if (user) {
@@ -530,8 +503,7 @@ class Auth {
                 }
             }
             catch (error) {
-                const err = error;
-                console.error("Unable to get permissions: ", err);
+                console.error("Unable to get permissions: ", error);
             }
         });
     }
@@ -569,12 +541,9 @@ class Auth {
     /**
      * Gets the groups for the current user.
      * @returns Array of group names or empty array.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getGroups() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             try {
                 const user = yield this.getUser();
                 if (user) {
@@ -585,15 +554,13 @@ class Auth {
                 }
             }
             catch (error) {
-                const err = error;
-                console.error("Unable to get groups: ", err);
+                console.error("Unable to get groups: ", error);
             }
         });
     }
     /**
      * Gets the current access token from storage or API.
      * @returns The access token string or null.
-     * @throws {Error} If the Auth config is unavailable.
      */
     getToken() {
         return __awaiter(this, void 0, void 0, function* () {
@@ -608,8 +575,6 @@ class Auth {
                 }
                 this.clearSessionCache();
             }
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             const isPresent = yield this.isKeyPresent("token");
             if (isPresent) {
                 const token = yield this.getKeyValue("token");
@@ -626,8 +591,7 @@ class Auth {
                     });
                 }
                 catch (error) {
-                    const err = error;
-                    console.error("envoy-ts-auth-getToken verify error: ", err);
+                    console.error("envoy-ts-auth-getToken verify error: ", error);
                 }
                 if ((response === null || response === void 0 ? void 0 : response.status) === 200) {
                     this.cachedToken = token;
@@ -646,12 +610,9 @@ class Auth {
     /**
      * Attempts to revive the access token using the refresh token; a missing or rejected refresh token ends the session and redirects, while a server or network failure keeps it for a later attempt.
      * @returns The new access token or error status/message.
-     * @throws {Error} If the Auth config is unavailable.
      */
     reviveToken() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             if (this.hostSession)
                 return this.reviveFromHostSession();
             const nativeRefresh = this.authConfig.NATIVE_PLATFORM
@@ -696,8 +657,6 @@ class Auth {
                         body: JSON.stringify({ refresh: refreshToken }),
                     });
                     if (response) {
-                        if (!this.authConfig)
-                            throw AuthConfigUnavailableError();
                         if (response.ok) {
                             const data = yield response.json();
                             if (data && data.access) {
@@ -726,18 +685,10 @@ class Auth {
                         if (isRetryableStatus(response.status)) {
                             return { status: response.status };
                         }
-                        if (response.status === 401) {
-                            yield this.endSession();
-                            return { status: response.status };
-                        }
-                        if ((response === null || response === void 0 ? void 0 : response.status) === 403) {
-                            yield this.endSession();
-                            return { status: response === null || response === void 0 ? void 0 : response.status };
-                        }
                         if (response.status === 404) {
                             yield this.endSession();
                             return {
-                                status: response === null || response === void 0 ? void 0 : response.status,
+                                status: response.status,
                                 message: "Cookie not found, please log in",
                             };
                         }
@@ -746,8 +697,7 @@ class Auth {
                     }
                 }
                 catch (error) {
-                    const err = error;
-                    console.error("envoy-ts-auth-reviveToken error: ", err);
+                    console.error("envoy-ts-auth-reviveToken error: ", error);
                     // Offline or a dropped connection says nothing about the refresh token; leave it alone.
                     return { status: "failed", message: "Unable to refresh session" };
                 }
@@ -846,12 +796,9 @@ class Auth {
     /**
      * Verifies the current access token, revives if needed; classifies failures exactly as {@link Auth.reviveToken} does.
      * @returns Status object indicating result.
-     * @throws {Error} If the Auth config is unavailable.
      */
     verifyToken() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             const nativeRefresh = this.authConfig.NATIVE_PLATFORM
                 ? yield this.readNativeKey("refresh")
                 : null;
@@ -912,26 +859,17 @@ class Auth {
                         if (isRetryableStatus(response.status)) {
                             return { status: response.status };
                         }
-                        if ((response === null || response === void 0 ? void 0 : response.status) === 401) {
+                        if (response.status === 401) {
                             const revivedToken = yield this.reviveToken();
                             return typeof revivedToken === "string"
                                 ? { status: "ok" }
                                 : { status: response.status };
                         }
-                        if ((response === null || response === void 0 ? void 0 : response.status) === 403) {
-                            yield this.endSession();
-                            return { status: response === null || response === void 0 ? void 0 : response.status };
-                        }
-                        if ((response === null || response === void 0 ? void 0 : response.status) === 404) {
-                            yield this.endSession();
-                            return { status: response === null || response === void 0 ? void 0 : response.status };
-                        }
                         yield this.endSession();
                         return { status: response.status };
                     }
                     catch (error) {
-                        const err = error;
-                        console.error("envoy-ts-auth-verifyToken error: ", err);
+                        console.error("envoy-ts-auth-verifyToken error: ", error);
                         return { status: "failed" };
                     }
                 }
@@ -940,12 +878,9 @@ class Auth {
     }
     /**
      * Logs out the user: clears local storage, best-effort revokes the server session, then always redirects to login, even when an expiry redirect already fired.
-     * @throws {Error} If the Auth config is unavailable.
      */
     logout() {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             let accessToken = null;
             let refreshToken = null;
             try {
@@ -979,12 +914,9 @@ class Auth {
      * @param username The username.
      * @param password The password.
      * @returns True if login successful, false otherwise.
-     * @throws {Error} If the Auth config is unavailable.
      */
     login(username, password) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig)
-                throw AuthConfigUnavailableError();
             try {
                 const response = yield fetch(`${this.authConfig.AUTH_BASE_URL}${this.authConfig.TOKEN_ENDPOINT}`, {
                     method: "POST",
@@ -996,8 +928,6 @@ class Auth {
                     body: JSON.stringify({ username, password }),
                 });
                 if (response) {
-                    if (!this.authConfig)
-                        throw AuthConfigUnavailableError();
                     if (response.status === 200) {
                         const data = yield response.json();
                         if (data.refresh === undefined) {
@@ -1033,8 +963,7 @@ class Auth {
                 }
             }
             catch (error) {
-                const err = error;
-                console.error("envoy-ts-auth-login error: ", err);
+                console.error("envoy-ts-auth-login error: ", error);
                 yield this.clearCookies();
                 return false;
             }
@@ -1051,8 +980,6 @@ class Auth {
             try {
                 const token = yield this.getToken();
                 if (token) {
-                    if (!this.authConfig)
-                        throw AuthConfigUnavailableError();
                     const searchParams = new URLSearchParams(location.search);
                     const sourceUrl = (_a = getValidatedRedirectUrl(searchParams.get(settings_1.REDIRECT_DESTINATION_URL), this.authConfig)) !== null && _a !== void 0 ? _a : this.authConfig.LAUNCHPAD_PAGE_URL;
                     if (!this.authConfig.NATIVE_PLATFORM && sourceUrl)
@@ -1102,9 +1029,6 @@ function cookieAttributes(config) {
         secure: config.COOKIE_SECURE,
         sameSite: config.COOKIE_SECURE ? "None" : "Lax",
     };
-}
-function AuthConfigUnavailableError() {
-    return new Error(settings_1.ERROR_MESSAGES.CONFIG_UNAVAILABLE);
 }
 /** Validates required AuthConfig fields and BASE_DOMAIN/CURRENT_APP_DOMAIN format; throws if invalid. */
 function validateAuthConfig(config) {
