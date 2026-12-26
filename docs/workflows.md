@@ -21,7 +21,8 @@ stateDiagram-v2
 ```
 
 "Rejected" is any error status outside `408`, `429` and `5xx`, or a refresh response
-without `access`. The access token is dropped before each refresh call, so after
+without `access`. A `401` from verify is the exception: it leads to a refresh, not
+to login. The access token is dropped before each refresh call, so after
 a temporary refresh failure only the refresh token remains, ready for the next
 attempt.
 
