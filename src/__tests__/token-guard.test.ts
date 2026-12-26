@@ -50,6 +50,10 @@ describe('tokenExpiresSoon', () => {
     expect(tokenExpiresSoon(jwt({ iat: NOW - 40, exp: NOW + 20 }), NOW * 1000)).toBe(true)
   })
 
+  it('treats an expired token as expired when its iat is after its exp', () => {
+    expect(tokenExpiresSoon(jwt({ iat: NOW + 100, exp: NOW - 10 }), NOW * 1000)).toBe(true)
+  })
+
   it('leaves tokens without a readable exp to the server', () => {
     expect(tokenExpiresSoon('opaque-token')).toBe(false)
     expect(tokenExpiresSoon('a.%%%.c')).toBe(false)

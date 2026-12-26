@@ -46,7 +46,9 @@ function tokenExpiresSoon(token, nowMs = Date.now()) {
     if (typeof (claims === null || claims === void 0 ? void 0 : claims.exp) !== "number")
         return false;
     const lifetime = typeof claims.iat === "number" ? claims.exp - claims.iat : Infinity;
-    return (claims.exp - Math.min(REFRESH_MARGIN_SECONDS, lifetime / 2) <= nowMs / 1000);
+    // An iat after exp gives a negative lifetime, which must not push the limit past exp.
+    const margin = Math.max(0, Math.min(REFRESH_MARGIN_SECONDS, lifetime / 2));
+    return claims.exp - margin <= nowMs / 1000;
 }
 /**
  * Opt-in: replaces `getToken` on this instance so that concurrent callers share one lookup, and an expiring token is

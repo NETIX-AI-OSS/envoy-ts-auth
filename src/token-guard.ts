@@ -46,9 +46,9 @@ export function tokenExpiresSoon(token: string, nowMs = Date.now()): boolean {
   if (typeof claims?.exp !== "number") return false;
   const lifetime =
     typeof claims.iat === "number" ? claims.exp - claims.iat : Infinity;
-  return (
-    claims.exp - Math.min(REFRESH_MARGIN_SECONDS, lifetime / 2) <= nowMs / 1000
-  );
+  // An iat after exp gives a negative lifetime, which must not push the limit past exp.
+  const margin = Math.max(0, Math.min(REFRESH_MARGIN_SECONDS, lifetime / 2));
+  return claims.exp - margin <= nowMs / 1000;
 }
 
 /**
