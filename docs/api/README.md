@@ -8,7 +8,10 @@
 
 - [Auth](classes/Auth.md)
 - [HOST\_SESSION\_ACCESS\_KEY](variables/HOST_SESSION_ACCESS_KEY.md)
+- [guardTokenRefresh](functions/guardTokenRefresh.md)
 - [isSessionError](functions/isSessionError.md)
+- [readClaims](functions/readClaims.md)
+- [tokenExpiresSoon](functions/tokenExpiresSoon.md)
 
 ## Other
 
@@ -38,3 +41,4 @@
 - [BrowserSessionMode](type-aliases/BrowserSessionMode.md)
 - [KeyVal](type-aliases/KeyVal.md)
 - [NativeTokenStorage](type-aliases/NativeTokenStorage.md)
+- [TokenClaims](type-aliases/TokenClaims.md)

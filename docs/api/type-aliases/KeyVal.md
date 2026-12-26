@@ -8,7 +8,7 @@
 
 > **KeyVal** = `object`
 
-Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/index.ts#L106)
+Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/index.ts#L106)
 
 Key-value pair for storage operations (cookie or AsyncStorage), used by [Auth.setKeyValue](../classes/Auth.md#setkeyvalue).
 
@@ -18,7 +18,7 @@ Key-value pair for storage operations (cookie or AsyncStorage), used by [Auth.se
 
 > **key**: `string`
 
-Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/index.ts#L106)
+Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/index.ts#L106)
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > `optional` **maxAge?**: `string`
 
-Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/index.ts#L106)
+Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/index.ts#L106)
 
 ***
 
@@ -34,4 +34,4 @@ Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **value**: `string`
 
-Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/index.ts#L106)
+Defined in: [src/index.ts:106](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/index.ts#L106)

@@ -5,6 +5,5 @@ export declare const ERROR_MESSAGES: {
     NOT_INITIALIZED: string;
     ALREADY_INITIALIZED: string;
     MISSING_PROPERTIES: string;
-    CONFIG_UNAVAILABLE: string;
     UNABLE_TO_CHECK_LOGIN_STATUS: string;
 };
