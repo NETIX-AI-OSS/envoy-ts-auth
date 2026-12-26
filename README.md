@@ -57,74 +57,21 @@ supports browser localStorage and React Native AsyncStorage without requiring
 an i18n library.
 
 When verification or refresh cannot establish a valid session, the library
-returns no access token and removes both persistent and in-memory session
-state. Configure `LOGOUT_ENDPOINT` after the auth backend supports revoking
+returns no access token. What happens to the session depends on the failure:
+
+- A missing or rejected credential (`401`, `403`, `404` or any other
+  non-retryable status, a missing or empty refresh token, or a refresh response
+  without `access`) clears the persistent and in-memory session state and
+  redirects to login.
+- A `408`, `429`, `5xx` or network error does not end the session: the refresh
+  token is kept for a later attempt, and there is no redirect.
+
+A `401` on the access token alone triggers a refresh first. See the
+[workflows](docs/workflows.md) for the full sequence.
+
+Configure `LOGOUT_ENDPOINT` after the auth backend supports revoking
 the presented access token and optional `{ refresh }` token; local logout is
 always completed even if the revocation request is unavailable.
-
-## Authentication State Model
-
-```mermaid
-stateDiagram-v2
-  [*] --> Uninitialized
-  Uninitialized --> Initialized: Auth.initialize(config)
-  Initialized --> Unauthenticated: no refresh token
-  Initialized --> TokenCandidate: token exists
-
-  TokenCandidate --> Authenticated: verifyToken() == ok
-  TokenCandidate --> Refreshing: verifyToken() == 401/expired
-  Refreshing --> Authenticated: reviveToken() success
-  Refreshing --> Unauthenticated: refresh missing/invalid/403
-
-  Authenticated --> Unauthenticated: logout() / clearCookies()
-  Unauthenticated --> RedirectingToLogin: redirectToLoginPage()
-  RedirectingToLogin --> [*]
-```
-
-## Token Workflow
-
-```mermaid
-sequenceDiagram
-  autonumber
-  participant App
-  participant Auth
-  participant API as Auth API
-  participant Store as Cookie/AsyncStorage
-
-  App->>Auth: getToken()
-  Auth->>Store: read token
-  alt token present
-    Auth->>API: POST verify(token)
-    API-->>Auth: 200 OK
-    Auth-->>App: token
-  else token missing/invalid
-    Auth->>Store: read refresh
-    Auth->>API: POST refresh(refresh)
-    alt refresh success
-      API-->>Auth: access token
-      Auth->>Store: persist token
-      Auth-->>App: token
-    else refresh failure
-      Auth->>Store: clear access + refresh
-      Auth->>Auth: clear user/token caches
-      Auth-->>App: null/failed
-    end
-  end
-```
-
-## Storage Strategy
-
-```mermaid
-flowchart TD
-  A[Auth method call] --> B{NATIVE_PLATFORM?}
-  B -- true --> S{NATIVE_STORAGE set?}
-  S -- yes --> K[Use the adapter, e.g. Keychain/Keystore]
-  S -- no --> C[Use AsyncStorage]
-  K --> E
-  B -- false --> D[Use js-cookie + document.cookie]
-  C --> E[Token/read/write operations]
-  D --> E
-```
 
 ## Documentation
 
@@ -137,6 +84,7 @@ flowchart TD
 - Architecture notes: [`docs/architecture.md`](docs/architecture.md)
 - Troubleshooting: [`docs/troubleshooting.md`](docs/troubleshooting.md)
 - API reference (compact): [`docs/api/README.md`](docs/api/README.md)
+
 ## Development
 
 ```bash

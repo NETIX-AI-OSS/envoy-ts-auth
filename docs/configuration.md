@@ -58,20 +58,4 @@
 
 ## Minimal Example
 
-```ts
-const config = {
-  COOKIE_TOKEN_TTL: "43200",
-  COOKIE_REFRESH_TTL: "172800",
-  COOKIE_SECURE: true,
-  COOKIE_DOMAIN: ".example.com",
-  BASE_DOMAIN: "example.com",
-  CURRENT_APP_DOMAIN: "app.example.com",
-  LOGIN_PAGE_URL: "https://auth.example.com/login",
-  AUTH_BASE_URL: "https://auth.example.com",
-  LAUNCHPAD_PAGE_URL: "https://app.example.com",
-  REFRESH_ENDPOINT: "/auth/token/refresh/",
-  VERIFY_ENDPOINT: "/auth/token/verify/",
-  TOKEN_ENDPOINT: "/auth/token/",
-  LOGOUT_ENDPOINT: "/auth/logout/",
-};
-```
+See [Bootstrapping](getting-started.md#bootstrapping) for a complete configuration.
