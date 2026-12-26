@@ -279,5 +279,6 @@ export { Auth };
  * @category Auth
  */
 export declare function isSessionError(status: number): boolean;
+export { guardTokenRefresh, readClaims, tokenExpiresSoon, type TokenClaims, } from "./token-guard";
 export { PERMISSIONS, PERMISSION_SET, PERMISSIONS_BY_MODULE, type Permission, } from "./permissions.generated";
 export { LocaleRuntime, createAsyncStorageLocaleStorage, createBrowserLocaleStorage, type AsyncStorageLike, type BrowserStorageLike, type EffectiveLocale, type LocaleCacheEnvelope, type LocaleIdentity, type LocaleRefreshResult, type LocaleRuntimeConfig, type LocaleStorage, type LocaleTranslations, } from "./locale";

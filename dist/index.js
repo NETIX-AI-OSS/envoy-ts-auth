@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.Auth = exports.HOST_SESSION_ACCESS_KEY = exports.BffAuth = void 0;
+exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.tokenExpiresSoon = exports.readClaims = exports.guardTokenRefresh = exports.Auth = exports.HOST_SESSION_ACCESS_KEY = exports.BffAuth = void 0;
 exports.__setDefaultRetrySleepForTests = __setDefaultRetrySleepForTests;
 exports.isSessionError = isSessionError;
 const async_storage_1 = __importDefault(require("@react-native-async-storage/async-storage"));
@@ -1012,6 +1012,10 @@ Auth.CACHE_DURATION = 60 * 1000; // 1 minute
 function isSessionError(status) {
     return status === 401;
 }
+var token_guard_1 = require("./token-guard");
+Object.defineProperty(exports, "guardTokenRefresh", { enumerable: true, get: function () { return token_guard_1.guardTokenRefresh; } });
+Object.defineProperty(exports, "readClaims", { enumerable: true, get: function () { return token_guard_1.readClaims; } });
+Object.defineProperty(exports, "tokenExpiresSoon", { enumerable: true, get: function () { return token_guard_1.tokenExpiresSoon; } });
 // Canonical permission catalog, generated from user-management.
 var permissions_generated_1 = require("./permissions.generated");
 Object.defineProperty(exports, "PERMISSIONS", { enumerable: true, get: function () { return permissions_generated_1.PERMISSIONS; } });

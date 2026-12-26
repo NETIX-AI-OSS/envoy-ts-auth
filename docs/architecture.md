@@ -33,6 +33,15 @@ flowchart TD
   F --> G[Return value]
 ```
 
+`guardTokenRefresh(auth)` is an opt-in layer over `getToken()`, off by default:
+
+- Concurrent callers share one lookup instead of each verifying and refreshing.
+- A token whose `exp` is near goes straight to refresh. A token with no readable `exp`, or a
+  runtime without `atob`, falls back to verification.
+- After the shared lookup, each caller compares the result with storage. After an account switch
+  it looks up once more; after a logout it returns `null`.
+- Failures are classified by `reviveToken()`, as in the Failure Model below.
+
 ## Redirect Model
 
 - `redirectToLoginPage()`:

@@ -1142,6 +1142,13 @@ export function isSessionError(status: number): boolean {
   return status === 401;
 }
 
+export {
+  guardTokenRefresh,
+  readClaims,
+  tokenExpiresSoon,
+  type TokenClaims,
+} from "./token-guard";
+
 // Canonical permission catalog, generated from user-management.
 export {
   PERMISSIONS,

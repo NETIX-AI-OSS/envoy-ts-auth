@@ -74,6 +74,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   distinct bad code a read path receives, defaulting to `console.warn`. Route it
   to your error tracker: now that the read paths no longer throw, this is the
   only signal that identifies the caller supplying the bad value.
+- `guardTokenRefresh(auth)` (opt-in) -- concurrent `getToken()` callers share one lookup, and an
+  expiring token is refreshed without being verified first. Without it, each concurrent caller
+  verifies and refreshes an expired token on its own. A result that is no longer the stored
+  token (logout or account switch meanwhile) is never returned. `Auth.getToken()` is unchanged
+  for apps that do not call it.
+- `tokenExpiresSoon(token)` and `readClaims(token)` -- the expiry check and the unverified JWT
+  claims reader behind it, with the `TokenClaims` type.
 
 ### Fixed
 
