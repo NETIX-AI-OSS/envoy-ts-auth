@@ -899,6 +899,65 @@ describe('Auth', () => {
       expect(await nativeAuth.isLoggedIn()).toBe(true)
       expect(nativeLoc.replace).not.toHaveBeenCalled()
     })
+
+    // React Native has no `location`, so reading it at all throws there.
+    describe('native, where location does not exist', () => {
+      const nativeAuth = (stored: Record<string, string>) => {
+        vi.stubGlobal('location', undefined)
+        const store = new Map(Object.entries(stored))
+        const auth = initAuth({
+          NATIVE_PLATFORM: true,
+          NATIVE_STORAGE: {
+            getItem: async (key) => store.get(key) ?? null,
+            setItem: async (key, value) => void store.set(key, value),
+            removeItem: async (key) => void store.delete(key),
+          },
+        })
+        return { auth, store }
+      }
+
+      it('isLoggedIn resolves true and keeps the credentials', async () => {
+        const { auth, store } = nativeAuth({ token: 'access', refresh: 'refresh' })
+        mockFetch({ ok: true, status: 200 })
+
+        expect(await auth.isLoggedIn()).toBe(true)
+        expect(Object.fromEntries(store)).toEqual({ token: 'access', refresh: 'refresh' })
+      })
+
+      it('login without ON_LOGIN resolves true and keeps the new credentials', async () => {
+        const { auth, store } = nativeAuth({})
+        mockFetch({
+          ok: true,
+          status: 200,
+          json: async () => ({ access: 'new-access', refresh: 'new-refresh' }),
+        })
+
+        expect(await auth.login('user', 'pass')).toBe(true)
+        expect(Object.fromEntries(store)).toEqual({ token: 'new-access', refresh: 'new-refresh' })
+      })
+    })
+
+    it('isLoggedIn redirects without calling ON_LOGIN, which belongs to an actual login', async () => {
+      const onLogin = vi.fn()
+      const auth = initAuth({ ON_LOGIN: onLogin })
+      vi.spyOn(auth, 'getToken').mockResolvedValue('valid-token')
+      const loc = stubLocation('https://auth.example.com/login')
+
+      expect(await auth.isLoggedIn()).toBe(true)
+      expect(loc.replace).toHaveBeenCalledWith('https://app.example.com')
+      expect(onLogin).not.toHaveBeenCalled()
+    })
+
+    it('isLoggedIn keeps the underlying error as the cause', async () => {
+      const auth = initAuth()
+      const failure = new Error('boom')
+      vi.spyOn(auth, 'getToken').mockRejectedValue(failure)
+
+      await expect(auth.isLoggedIn()).rejects.toMatchObject({
+        message: expect.stringContaining('Unable to check login status'),
+        cause: failure,
+      })
+    })
   })
 
   // ── User info, retries & permissions ──────────────────────────────────────

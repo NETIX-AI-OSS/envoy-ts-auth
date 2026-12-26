@@ -192,6 +192,8 @@ declare class Auth {
      * Redirects the user to the source page or calls ON_LOGIN callback.
      */
     redirectToSourcePage(): void;
+    /** Navigates to the validated `continue` URL or `LAUNCHPAD_PAGE_URL`; a no-op on native, which has no `location`. */
+    private replaceWithSourceUrl;
     /**
      * Gets the current user from the API or cache; only a 401 triggers the login redirect, other failures (403/429/5xx) resolve to `null`.
      * @returns The user object or null if not found.

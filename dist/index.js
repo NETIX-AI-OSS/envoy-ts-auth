@@ -414,13 +414,19 @@ class Auth {
      * Redirects the user to the source page or calls ON_LOGIN callback.
      */
     redirectToSourcePage() {
-        var _a;
         if (this.authConfig.ON_LOGIN instanceof Function) {
             return this.authConfig.ON_LOGIN();
         }
+        this.replaceWithSourceUrl();
+    }
+    /** Navigates to the validated `continue` URL or `LAUNCHPAD_PAGE_URL`; a no-op on native, which has no `location`. */
+    replaceWithSourceUrl() {
+        var _a;
+        if (this.authConfig.NATIVE_PLATFORM)
+            return;
         const searchParams = new URLSearchParams(location.search);
         const sourceUrl = (_a = getValidatedRedirectUrl(searchParams.get(settings_1.REDIRECT_DESTINATION_URL), this.authConfig)) !== null && _a !== void 0 ? _a : this.authConfig.LAUNCHPAD_PAGE_URL;
-        if (!this.authConfig.NATIVE_PLATFORM && sourceUrl)
+        if (sourceUrl)
             location.replace(sourceUrl);
     }
     /**
@@ -976,20 +982,20 @@ class Auth {
      */
     isLoggedIn() {
         return __awaiter(this, void 0, void 0, function* () {
-            var _a;
             try {
                 const token = yield this.getToken();
                 if (token) {
-                    const searchParams = new URLSearchParams(location.search);
-                    const sourceUrl = (_a = getValidatedRedirectUrl(searchParams.get(settings_1.REDIRECT_DESTINATION_URL), this.authConfig)) !== null && _a !== void 0 ? _a : this.authConfig.LAUNCHPAD_PAGE_URL;
-                    if (!this.authConfig.NATIVE_PLATFORM && sourceUrl)
-                        location.replace(sourceUrl);
+                    // Not redirectToSourcePage: a guard check is not a login, so ON_LOGIN must not run.
+                    this.replaceWithSourceUrl();
                     return true;
                 }
                 return false;
             }
             catch (error) {
-                throw new Error(settings_1.ERROR_MESSAGES.UNABLE_TO_CHECK_LOGIN_STATUS);
+                // The es2019 lib has no `ErrorOptions`, so the cause is attached by hand.
+                throw Object.assign(new Error(settings_1.ERROR_MESSAGES.UNABLE_TO_CHECK_LOGIN_STATUS), {
+                    cause: error,
+                });
             }
         });
     }

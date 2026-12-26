@@ -549,14 +549,19 @@ class Auth {
     if (this.authConfig.ON_LOGIN instanceof Function) {
       return this.authConfig.ON_LOGIN();
     }
+    this.replaceWithSourceUrl();
+  }
+
+  /** Navigates to the validated `continue` URL or `LAUNCHPAD_PAGE_URL`; a no-op on native, which has no `location`. */
+  private replaceWithSourceUrl() {
+    if (this.authConfig.NATIVE_PLATFORM) return;
     const searchParams = new URLSearchParams(location.search);
     const sourceUrl =
       getValidatedRedirectUrl(
         searchParams.get(REDIRECT_DESTINATION_URL),
         this.authConfig,
       ) ?? this.authConfig.LAUNCHPAD_PAGE_URL;
-    if (!this.authConfig.NATIVE_PLATFORM && sourceUrl)
-      location.replace(sourceUrl);
+    if (sourceUrl) location.replace(sourceUrl);
   }
 
   /**
@@ -1112,19 +1117,16 @@ class Auth {
     try {
       const token = await this.getToken();
       if (token) {
-        const searchParams = new URLSearchParams(location.search);
-        const sourceUrl =
-          getValidatedRedirectUrl(
-            searchParams.get(REDIRECT_DESTINATION_URL),
-            this.authConfig,
-          ) ?? this.authConfig.LAUNCHPAD_PAGE_URL;
-        if (!this.authConfig.NATIVE_PLATFORM && sourceUrl)
-          location.replace(sourceUrl);
+        // Not redirectToSourcePage: a guard check is not a login, so ON_LOGIN must not run.
+        this.replaceWithSourceUrl();
         return true;
       }
       return false;
-    } catch (error) {
-      throw new Error(ERROR_MESSAGES.UNABLE_TO_CHECK_LOGIN_STATUS);
+    } catch (error: unknown) {
+      // The es2019 lib has no `ErrorOptions`, so the cause is attached by hand.
+      throw Object.assign(new Error(ERROR_MESSAGES.UNABLE_TO_CHECK_LOGIN_STATUS), {
+        cause: error,
+      });
     }
   }
 }

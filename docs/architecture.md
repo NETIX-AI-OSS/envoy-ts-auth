@@ -42,7 +42,8 @@ flowchart TD
   - That de-duplication covers involuntary redirects only. `login()` and `logout()` re-arm it, so a deliberate `logout()` always redirects; `redirectToSourcePage()` and `isLoggedIn()` never consult it.
 - `redirectToSourcePage()`:
   - Uses `ON_LOGIN` callback when provided.
-  - Else redirects to a validated `continue` URL or `LAUNCHPAD_PAGE_URL`.
+  - Else, in a browser, redirects to a validated `continue` URL or `LAUNCHPAD_PAGE_URL`. Native platforms do nothing.
+- `isLoggedIn()` follows the same redirect rule with a valid token, but never calls `ON_LOGIN`.
 
 ## Boundaries
 

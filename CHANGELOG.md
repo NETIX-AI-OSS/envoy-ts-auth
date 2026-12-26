@@ -84,6 +84,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   neither this library's nor the apps' 401 redirect paths were reachable on the most common
   expiry path. A missing refresh cookie, an empty one, and a `404` from the refresh endpoint are
   now terminal alongside `401`/`403`: they clear the session and redirect.
+- native platforms: `isLoggedIn()` with a valid token no longer throws, and `login()` without
+  `ON_LOGIN` no longer clears the new credentials and returns `false`. Both read the browser's
+  `location`, which React Native does not have. `isLoggedIn()` errors now carry the original
+  error as `cause`.
 
 ### Changed
 
