@@ -8,7 +8,7 @@
 
 > **LocaleCacheEnvelope** = `object`
 
-Defined in: [src/locale.ts:25](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L25)
+Defined in: [src/locale.ts:25](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L25)
 
 Persisted locale payload. Identity fields are repeated to fail closed on bad keys.
 
@@ -18,7 +18,7 @@ Persisted locale payload. Identity fields are repeated to fail closed on bad key
 
 > **apiOrigin**: `string`
 
-Defined in: [src/locale.ts:27](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L27)
+Defined in: [src/locale.ts:27](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L27)
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: [src/locale.ts:27](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **application**: `string`
 
-Defined in: [src/locale.ts:28](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L28)
+Defined in: [src/locale.ts:28](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L28)
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: [src/locale.ts:28](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **etag**: `string` \| `null`
 
-Defined in: [src/locale.ts:32](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L32)
+Defined in: [src/locale.ts:32](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L32)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [src/locale.ts:32](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **fetchedAt**: `number`
 
-Defined in: [src/locale.ts:33](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L33)
+Defined in: [src/locale.ts:33](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L33)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [src/locale.ts:33](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **language**: `string`
 
-Defined in: [src/locale.ts:31](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L31)
+Defined in: [src/locale.ts:31](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L31)
 
 ***
 
@@ -58,7 +58,7 @@ Defined in: [src/locale.ts:31](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **locale**: [`EffectiveLocale`](EffectiveLocale.md)
 
-Defined in: [src/locale.ts:34](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L34)
+Defined in: [src/locale.ts:34](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L34)
 
 ***
 
@@ -66,7 +66,7 @@ Defined in: [src/locale.ts:34](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **organizationId**: `string`
 
-Defined in: [src/locale.ts:30](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L30)
+Defined in: [src/locale.ts:30](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L30)
 
 ***
 
@@ -74,7 +74,7 @@ Defined in: [src/locale.ts:30](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **schemaVersion**: `1`
 
-Defined in: [src/locale.ts:26](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L26)
+Defined in: [src/locale.ts:26](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L26)
 
 ***
 
@@ -82,4 +82,4 @@ Defined in: [src/locale.ts:26](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **userId**: `string`
 
-Defined in: [src/locale.ts:29](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L29)
+Defined in: [src/locale.ts:29](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L29)

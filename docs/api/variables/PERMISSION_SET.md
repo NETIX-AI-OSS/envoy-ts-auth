@@ -8,4 +8,4 @@
 
 > `const` **PERMISSION\_SET**: `ReadonlySet`\<[`Permission`](../type-aliases/Permission.md)\>
 
-Defined in: [src/permissions.generated.ts:346](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/permissions.generated.ts#L346)
+Defined in: [src/permissions.generated.ts:346](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/permissions.generated.ts#L346)

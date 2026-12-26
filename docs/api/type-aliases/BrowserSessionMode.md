@@ -8,6 +8,6 @@
 
 > **BrowserSessionMode** = `"legacy-shared-cookie"` \| `"host-session"` \| `"bff-only"`
 
-Defined in: [src/index.ts:135](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/index.ts#L135)
+Defined in: [src/index.ts:125](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/index.ts#L125)
 
 Where a browser keeps its session, see [AuthConfig.BROWSER\_SESSION\_MODE](AuthConfig.md#browser_session_mode).

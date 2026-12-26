@@ -8,7 +8,7 @@
 
 > **LocaleIdentity** = `object`
 
-Defined in: [src/locale.ts:17](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L17)
+Defined in: [src/locale.ts:17](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L17)
 
 Authenticated identity used to isolate persisted locale state.
 
@@ -18,7 +18,7 @@ Authenticated identity used to isolate persisted locale state.
 
 > **organizationId**: `string` \| `number`
 
-Defined in: [src/locale.ts:19](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L19)
+Defined in: [src/locale.ts:19](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L19)
 
 ***
 
@@ -26,4 +26,4 @@ Defined in: [src/locale.ts:19](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **userId**: `string` \| `number`
 
-Defined in: [src/locale.ts:18](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/d62c22253049808509936e387cdaf63703aea61f/src/locale.ts#L18)
+Defined in: [src/locale.ts:18](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/locale.ts#L18)
