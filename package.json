@@ -15,7 +15,6 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "build": "tsc",
-    "dev": "ts-node ./src/index.ts",
     "test": "vitest run",
     "docs:api": "node --test scripts/check-typedoc-glob.mjs && node scripts/generate-api-docs.mjs",
     "docs": "pnpm run docs:api"
@@ -28,12 +27,11 @@
     "@types/js-cookie": "^3.0.6",
     "@types/node": "^26.6.6",
     "jsdom": "^30.1.3",
-    "ts-node": "^10.9.2",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^6.0.3",
     "vitest": "5.1.0",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   },
   "bugs": {
     "url": "https://github.com/NETIX-AI-OSS/envoy-ts-auth/issues"
