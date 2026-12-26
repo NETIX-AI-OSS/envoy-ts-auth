@@ -49,4 +49,4 @@
 1. Inspect token and refresh presence.
 2. Verify endpoint responses (status + body).
 3. Validate redirect callback overrides (`ON_LOGIN`, `ON_LOGOUT`).
-4. Reproduce with minimal config from `docs/configuration.md`.
+4. Reproduce with the minimal config from `docs/getting-started.md`.
