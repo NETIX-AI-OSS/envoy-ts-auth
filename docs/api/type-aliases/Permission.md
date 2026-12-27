@@ -8,4 +8,4 @@
 
 > **Permission** = *typeof* [`PERMISSIONS`](../variables/PERMISSIONS.md)\[`number`\]
 
-Defined in: [src/permissions.generated.ts:344](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/permissions.generated.ts#L344)
+Defined in: [src/permissions.generated.ts:345](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/permissions.generated.ts#L345)
