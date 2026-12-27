@@ -8,7 +8,7 @@
 
 > **readClaims**(`token`): [`TokenClaims`](../type-aliases/TokenClaims.md) \| `null`
 
-Defined in: [src/token-guard.ts:24](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/token-guard.ts#L24)
+Defined in: [src/token-guard.ts:24](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/token-guard.ts#L24)
 
 Reads a JWT's claims without verifying the signature, so use them for hints such as expiry or a cache key, never to grant access.
 

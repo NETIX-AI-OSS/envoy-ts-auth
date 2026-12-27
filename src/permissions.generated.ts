@@ -180,6 +180,7 @@ export const PERMISSIONS = [
   "license-view",
   "live-config-edit",
   "material-inventory-write",
+  "mcp-access",
   "metric-edit",
   "metric-view",
   "ncr-raise",
@@ -355,6 +356,7 @@ export const PERMISSIONS_BY_MODULE: Readonly<Record<string, readonly Permission[
     "copilot-schedule-write",
     "copilot-skill-write",
     "fault-suggestion-read",
+    "mcp-access",
     "recommendation-read",
     "recommendation-settle"
   ],

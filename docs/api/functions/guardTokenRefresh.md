@@ -8,7 +8,7 @@
 
 > **guardTokenRefresh**(`auth`): `void`
 
-Defined in: [src/token-guard.ts:64](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/5e0322b8dd0a308c604d109e9b62a968838cdb39/src/token-guard.ts#L64)
+Defined in: [src/token-guard.ts:64](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/token-guard.ts#L64)
 
 Opt-in: replaces `getToken` on this instance so that concurrent callers share one lookup, and an expiring token is
 refreshed straight away instead of being sent to the verify endpoint first. Without it, every concurrent caller
