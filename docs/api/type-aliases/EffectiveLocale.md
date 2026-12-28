@@ -8,7 +8,7 @@
 
 > **EffectiveLocale** = `object`
 
-Defined in: [src/locale.ts:7](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L7)
+Defined in: [src/locale.ts:7](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L7)
 
 Effective locale payload returned by user-management.
 
@@ -18,7 +18,7 @@ Effective locale payload returned by user-management.
 
 > **application**: `string`
 
-Defined in: [src/locale.ts:8](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L8)
+Defined in: [src/locale.ts:8](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L8)
 
 ***
 
@@ -26,7 +26,7 @@ Defined in: [src/locale.ts:8](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob
 
 > **available\_languages**: `string`[]
 
-Defined in: [src/locale.ts:11](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L11)
+Defined in: [src/locale.ts:11](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L11)
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: [src/locale.ts:11](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **requested\_language**: `string`
 
-Defined in: [src/locale.ts:9](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L9)
+Defined in: [src/locale.ts:9](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L9)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [src/locale.ts:9](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob
 
 > **resolved\_language**: `string`
 
-Defined in: [src/locale.ts:10](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L10)
+Defined in: [src/locale.ts:10](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L10)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [src/locale.ts:10](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **revision**: `string`
 
-Defined in: [src/locale.ts:12](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L12)
+Defined in: [src/locale.ts:12](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L12)
 
 ***
 
@@ -58,4 +58,4 @@ Defined in: [src/locale.ts:12](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **translations**: [`LocaleTranslations`](LocaleTranslations.md)
 
-Defined in: [src/locale.ts:13](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L13)
+Defined in: [src/locale.ts:13](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L13)

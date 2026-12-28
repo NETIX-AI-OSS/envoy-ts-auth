@@ -8,7 +8,7 @@
 
 > **TokenClaims** = `object`
 
-Defined in: [src/token-guard.ts:10](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/token-guard.ts#L10)
+Defined in: [src/token-guard.ts:10](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/token-guard.ts#L10)
 
 Claims read from a JWT without checking its signature, see [readClaims](../functions/readClaims.md).
 
@@ -22,7 +22,7 @@ Claims read from a JWT without checking its signature, see [readClaims](../funct
 
 > `optional` **exp?**: `unknown`
 
-Defined in: [src/token-guard.ts:12](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/token-guard.ts#L12)
+Defined in: [src/token-guard.ts:12](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/token-guard.ts#L12)
 
 Expiry, in seconds since the epoch when it is a number.
 
@@ -32,6 +32,6 @@ Expiry, in seconds since the epoch when it is a number.
 
 > `optional` **iat?**: `unknown`
 
-Defined in: [src/token-guard.ts:14](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/token-guard.ts#L14)
+Defined in: [src/token-guard.ts:14](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/token-guard.ts#L14)
 
 Issue time, in seconds since the epoch when it is a number.

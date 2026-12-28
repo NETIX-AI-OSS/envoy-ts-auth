@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+
 import {
-  LocaleRuntime,
   createAsyncStorageLocaleStorage,
   createBrowserLocaleStorage,
   type EffectiveLocale,
+  LocaleRuntime,
   type LocaleStorage,
 } from "../index";
 
@@ -31,11 +32,7 @@ const locale: EffectiveLocale = {
   translations: { assets: { column: "Asset" } },
 };
 
-function response(
-  status: number,
-  body?: unknown,
-  headers: Record<string, string> = {},
-): Response {
+function response(status: number, body?: unknown, headers: Record<string, string> = {}): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
@@ -67,11 +64,13 @@ function gated<T>() {
 
 function localeFetch(etag?: string) {
   const headers: Record<string, string> = etag ? { ETag: etag } : {};
-  return vi.fn<typeof fetch>().mockImplementation(async (input) =>
-    new URL(String(input)).pathname.endsWith("/effective/")
-      ? response(200, locale, headers)
-      : response(200),
-  );
+  return vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (input) =>
+      new URL(String(input)).pathname.endsWith("/effective/")
+        ? response(200, locale, headers)
+        : response(200),
+    );
 }
 
 function platformToken(claims: Record<string, unknown>): string {
@@ -163,9 +162,9 @@ describe("LocaleRuntime", () => {
     ["fractional maxCacheEntries", { maxCacheEntries: 1.5 }, "positive integer"],
     ["unparseable fallbackLanguage", { fallbackLanguage: "not a locale" }, "invalid language"],
   ])("rejects invalid config (%s) at construction", (_, overrides, expected) => {
-    expect(() =>
-      createRuntime(new MemoryStorage(), vi.fn<typeof fetch>(), overrides),
-    ).toThrow(expected);
+    expect(() => createRuntime(new MemoryStorage(), vi.fn<typeof fetch>(), overrides)).toThrow(
+      expected,
+    );
   });
 
   it("rejects construction when global fetch is unavailable", () => {
@@ -222,15 +221,30 @@ describe("LocaleRuntime", () => {
 
   it.each([
     ["default base and endpoint", {}, "https://users.example.com/healthz/"],
-    ["path-prefixed base URL", { apiBaseUrl: "https://host.example.com/user-api" }, "https://host.example.com/user-api/healthz/"],
-    ["trailing slash added to override", { healthEndpoint: "/healthz" }, "https://users.example.com/healthz/"],
-    ["trailing slash before query string", { healthEndpoint: "healthz?probe=1" }, "https://users.example.com/healthz/?probe=1"],
-  ])("resolves health URL cleanly (%s) and omits credentials", async (_, overrides, expectedUrl) => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(200));
-    const { runtime } = createRuntime(new MemoryStorage(), fetchMock, overrides);
-    await expect(runtime.checkHealth()).resolves.toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith(expectedUrl, { method: "GET", credentials: "omit" });
-  });
+    [
+      "path-prefixed base URL",
+      { apiBaseUrl: "https://host.example.com/user-api" },
+      "https://host.example.com/user-api/healthz/",
+    ],
+    [
+      "trailing slash added to override",
+      { healthEndpoint: "/healthz" },
+      "https://users.example.com/healthz/",
+    ],
+    [
+      "trailing slash before query string",
+      { healthEndpoint: "healthz?probe=1" },
+      "https://users.example.com/healthz/?probe=1",
+    ],
+  ])(
+    "resolves health URL cleanly (%s) and omits credentials",
+    async (_, overrides, expectedUrl) => {
+      const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(200));
+      const { runtime } = createRuntime(new MemoryStorage(), fetchMock, overrides);
+      await expect(runtime.checkHealth()).resolves.toBe(true);
+      expect(fetchMock).toHaveBeenCalledWith(expectedUrl, { method: "GET", credentials: "omit" });
+    },
+  );
 
   it("returns false from checkHealth on HTTP failure or network error", async () => {
     const fetchMock = vi
@@ -316,20 +330,31 @@ describe("LocaleRuntime", () => {
 
   it.each([
     ["401 auth failure", () => Promise.resolve(response(401)), "401"],
-    ["malformed payload", () => Promise.resolve(response(200, { ...locale, translations: ["unsafe"] })), "invalid effective locale"],
-    ["AbortError", () => Promise.reject(Object.assign(new Error("aborted"), { name: "AbortError" })), "aborted"],
+    [
+      "malformed payload",
+      () => Promise.resolve(response(200, { ...locale, translations: ["unsafe"] })),
+      "invalid effective locale",
+    ],
+    [
+      "AbortError",
+      () => Promise.reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
+      "aborted",
+    ],
     ["SyntaxError", () => Promise.reject(new SyntaxError("bad json")), "bad json"],
-  ] as const)("does not serve stale cache on non-transient failure (%s)", async (_, fail, expected) => {
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(response(200))
-      .mockResolvedValueOnce(response(200, locale))
-      .mockResolvedValueOnce(response(200))
-      .mockImplementationOnce(fail);
-    const { runtime } = createRuntime(new MemoryStorage(), fetchMock);
-    await runtime.refreshEffective(identity, "en");
-    await expect(runtime.refreshEffective(identity, "en")).rejects.toThrow(expected);
-  });
+  ] as const)(
+    "does not serve stale cache on non-transient failure (%s)",
+    async (_, fail, expected) => {
+      const fetchMock = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(response(200))
+        .mockResolvedValueOnce(response(200, locale))
+        .mockResolvedValueOnce(response(200))
+        .mockImplementationOnce(fail);
+      const { runtime } = createRuntime(new MemoryStorage(), fetchMock);
+      await runtime.refreshEffective(identity, "en");
+      await expect(runtime.refreshEffective(identity, "en")).rejects.toThrow(expected);
+    },
+  );
 
   it("fails closed for another user, organization, app, or language, and purges corrupt/tampered entries", async () => {
     const fetchMock = vi
@@ -343,14 +368,36 @@ describe("LocaleRuntime", () => {
     await expect(runtime.hydrate({ userId: 8, organizationId: 42 }, "en")).resolves.toBeNull();
     await expect(runtime.hydrate(otherOrganization, "en")).resolves.toBeNull();
     await expect(runtime.hydrate(identity, "ar")).resolves.toBeNull();
-    const otherApp = createRuntime(storage, vi.fn<typeof fetch>(), { application: "viz-ui" }).runtime;
+    const otherApp = createRuntime(storage, vi.fn<typeof fetch>(), {
+      application: "viz-ui",
+    }).runtime;
     await expect(otherApp.hydrate(identity, "en")).resolves.toBeNull();
 
     const key = "envoy-ts-auth:locale:v1:cache:7:42:https%3A%2F%2Fusers.example.com:cafm-v2-ui:en";
     for (const badValue of [
       "not-json",
-      JSON.stringify({ schemaVersion: 1, apiOrigin: "https://users.example.com", application: "cafm-v2-ui", userId: "8", organizationId: "42", language: "en", etag: null, fetchedAt: 1, locale }),
-      JSON.stringify({ schemaVersion: 2, apiOrigin: "https://users.example.com", application: "cafm-v2-ui", userId: "7", organizationId: "42", language: "en", etag: null, fetchedAt: 1, locale }),
+      JSON.stringify({
+        schemaVersion: 1,
+        apiOrigin: "https://users.example.com",
+        application: "cafm-v2-ui",
+        userId: "8",
+        organizationId: "42",
+        language: "en",
+        etag: null,
+        fetchedAt: 1,
+        locale,
+      }),
+      JSON.stringify({
+        schemaVersion: 2,
+        apiOrigin: "https://users.example.com",
+        application: "cafm-v2-ui",
+        userId: "7",
+        organizationId: "42",
+        language: "en",
+        etag: null,
+        fetchedAt: 1,
+        locale,
+      }),
     ]) {
       storage.values.set(key, badValue);
       await expect(runtime.hydrate(identity, "en")).resolves.toBeNull();
@@ -420,7 +467,8 @@ describe("LocaleRuntime", () => {
       getAccessToken.mockClear();
 
       const gate = gated<Response | string>();
-      if (stage === "health") fetchMock.mockImplementationOnce(gate.call as () => Promise<Response>);
+      if (stage === "health")
+        fetchMock.mockImplementationOnce(gate.call as () => Promise<Response>);
       else getAccessToken.mockImplementationOnce(gate.call as () => Promise<string>);
 
       const oldRequest = runtime.refreshEffective(identity, "en");
@@ -431,7 +479,9 @@ describe("LocaleRuntime", () => {
       gate.resolve(stage === "health" ? response(200) : bearer);
       await expect(oldRequest).rejects.toThrow("session changed");
 
-      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/effective/"))).toEqual([]);
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/effective/"))).toEqual(
+        [],
+      );
       if (stage === "health") expect(getAccessToken).not.toHaveBeenCalled();
       await expect(runtime.hydrate(identity, "en")).resolves.toMatchObject({ etag: alphaEtag });
     },
@@ -474,7 +524,9 @@ describe("LocaleRuntime", () => {
 
       bearer = nextToken;
       await expect(runtime.refreshEffective(identity, "en")).rejects.toThrow("session changed");
-      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/effective/"))).toEqual([]);
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).includes("/effective/"))).toEqual(
+        [],
+      );
       await expect(runtime.hydrate(identity, "en")).resolves.toMatchObject({ etag: '"alpha-v1"' });
       await expect(runtime.refreshEffective(nextIdentity, "en")).resolves.toMatchObject({ locale });
       const nextHeaders = new Headers(fetchMock.mock.calls.at(-1)?.[1]?.headers);
@@ -521,8 +573,14 @@ describe("LocaleRuntime", () => {
     ["missing organization", platformToken({ user_id: 99 })],
     ["missing user", platformToken({ organization_id: 99 })],
     ["non-scalar organization", platformToken({ user_id: 99, organization_id: { id: 99 } })],
-    ["different token type", platformToken({ token_type: "other", user_id: 99, organization_id: 99 })],
-    ["missing platform auth version", platformToken({ auth_version: undefined, user_id: 99, organization_id: 99 })],
+    [
+      "different token type",
+      platformToken({ token_type: "other", user_id: 99, organization_id: 99 }),
+    ],
+    [
+      "missing platform auth version",
+      platformToken({ auth_version: undefined, user_id: 99, organization_id: 99 }),
+    ],
   ])("keeps transport compatible with a %s", async (_, bearer) => {
     const fetchMock = localeFetch();
     const { runtime } = createRuntime(new MemoryStorage(), fetchMock, {
@@ -532,7 +590,9 @@ describe("LocaleRuntime", () => {
     await expect(runtime.setPreferredLanguage(identity, "ar")).resolves.toBe(true);
     expect(fetchMock).toHaveBeenLastCalledWith(
       "https://users.example.com/auth/me/language/",
-      expect.objectContaining({ headers: expect.objectContaining({ Authorization: `Bearer ${bearer}` }) }),
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: `Bearer ${bearer}` }),
+      }),
     );
   });
 
@@ -542,14 +602,17 @@ describe("LocaleRuntime", () => {
       let bearer = "alpha-token";
       const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response(200));
       const getAccessToken = vi.fn(async () => bearer);
-      const { runtime, storage } = createRuntime(new MemoryStorage(), fetchMock, { getAccessToken });
+      const { runtime, storage } = createRuntime(new MemoryStorage(), fetchMock, {
+        getAccessToken,
+      });
       runtime.setActiveIdentity(identity);
       fetchMock.mockResolvedValueOnce(response(503));
       await expect(runtime.setPreferredLanguage(identity, "ar")).resolves.toBe(false);
       fetchMock.mockClear();
 
       const gate = gated<Response | string>();
-      if (stage === "health") fetchMock.mockImplementationOnce(gate.call as () => Promise<Response>);
+      if (stage === "health")
+        fetchMock.mockImplementationOnce(gate.call as () => Promise<Response>);
       else getAccessToken.mockImplementationOnce(gate.call as () => Promise<string>);
 
       const oldRequest = runtime.reconcilePendingLanguage(identity);
@@ -560,7 +623,9 @@ describe("LocaleRuntime", () => {
       gate.resolve(stage === "health" ? response(200) : bearer);
       await expect(oldRequest).resolves.toBe(false);
       expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "PATCH")).toEqual([]);
-      expect(storage.values.get("envoy-ts-auth:locale:v1:pending:7:42")).toContain('"language":"ar"');
+      expect(storage.values.get("envoy-ts-auth:locale:v1:pending:7:42")).toContain(
+        '"language":"ar"',
+      );
 
       await expect(runtime.reconcilePendingLanguage(identity)).resolves.toBe(false);
       runtime.setActiveIdentity(identity);
@@ -612,7 +677,9 @@ describe("LocaleRuntime", () => {
 
     await expect(resumed).resolves.toEqual({ locale, source: "network", notModified: false });
     await expect(runtime.hydrate(identity, "en")).resolves.toBeNull();
-    await expect(runtime.hydrate(otherOrganization, "en")).resolves.toMatchObject({ etag: '"beta-v1"' });
+    await expect(runtime.hydrate(otherOrganization, "en")).resolves.toMatchObject({
+      etag: '"beta-v1"',
+    });
   });
 
   it("stores offline choices, reconciles only the latest, and preserves pending on failures", async () => {
@@ -636,7 +703,9 @@ describe("LocaleRuntime", () => {
     expect([...storage.values.keys()].some((key) => key.includes(":pending:"))).toBe(true);
 
     await expect(runtime.reconcilePendingLanguage(identity)).resolves.toBe(true);
-    expect(fetchMock.mock.calls.at(-1)?.[1]?.body).toBe(JSON.stringify({ preferred_language: "es" }));
+    expect(fetchMock.mock.calls.at(-1)?.[1]?.body).toBe(
+      JSON.stringify({ preferred_language: "es" }),
+    );
     for (const [, init] of fetchMock.mock.calls) {
       expect(init).toMatchObject({ credentials: "omit" });
     }
@@ -657,7 +726,11 @@ describe("LocaleRuntime", () => {
     const spanish = runtime.setPreferredLanguage(identity, "es");
     const dedupedReplay = runtime.reconcilePendingLanguage(identity);
     firstPatch.resolve(response(200));
-    await expect(Promise.all([arabic, spanish, dedupedReplay])).resolves.toEqual([true, true, true]);
+    await expect(Promise.all([arabic, spanish, dedupedReplay])).resolves.toEqual([
+      true,
+      true,
+      true,
+    ]);
     expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ preferred_language: "ar" }));
     expect(fetchMock.mock.calls[3]?.[1]?.body).toBe(JSON.stringify({ preferred_language: "es" }));
   });
@@ -670,7 +743,16 @@ describe("LocaleRuntime", () => {
     await expect(runtime.reconcilePendingLanguage(identity)).resolves.toBe(true);
 
     const pendingKey = "envoy-ts-auth:locale:v1:pending:7:42";
-    for (const bad of ["not-json", JSON.stringify({ schemaVersion: 1, userId: "8", organizationId: "42", language: "ar", updatedAt: 1 })]) {
+    for (const bad of [
+      "not-json",
+      JSON.stringify({
+        schemaVersion: 1,
+        userId: "8",
+        organizationId: "42",
+        language: "ar",
+        updatedAt: 1,
+      }),
+    ]) {
       storage.values.set(pendingKey, bad);
       await expect(runtime.reconcilePendingLanguage(identity)).resolves.toBe(true);
       expect(storage.values.has(pendingKey)).toBe(false);

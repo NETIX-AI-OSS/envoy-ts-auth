@@ -1,10 +1,12 @@
 # Review guide: envoy-ts-auth
 
 ## What this is
+
 Public TypeScript library that every NETIX web and React Native frontend uses for sign-in. `Auth` (singleton, `Auth.initialize` then `Auth.getInstance`) stores the access and refresh tokens in shared cookies (browser) or AsyncStorage (native), verifies and refreshes them against user-management, reads `/auth/me/`, exposes permission checks and drives the login redirect. `BffAuth` is the same-origin cookie client for apps behind a backend-for-frontend; `LocaleRuntime` fetches organization locale catalogs.
 Consumers install it from a git tag and load the committed `dist/`, not a registry build. The worst failures are an open redirect, a token or user cache that survives a session change, a transient error that logs everyone out (or a rejected credential that does not), and a `dist/` that differs from `src/`.
 
 ## Map
+
 - `src/index.ts` exports `Auth`, `AuthConfig`, `isSessionError` and the public re-exports; internal helpers there include `validateAuthConfig`, `getValidatedRedirectUrl`, `isAllowedRedirectHostname`, `isSingleLevelSubdomain`, `cookieAttributes` and `fetchIdempotentWithRetry`
 - `src/token-guard.ts` `guardTokenRefresh` (opt-in wrapper around `getToken`), `tokenExpiresSoon`, `readClaims`
 - `src/bff.ts` `BffAuth`; `src/locale.ts` `LocaleRuntime` and storage adapters; `src/conf/settings.ts` `REDIRECT_DESTINATION_URL`, `ERROR_MESSAGES`
@@ -13,6 +15,7 @@ Consumers install it from a git tag and load the committed `dist/`, not a regist
 - `src/__tests__/auth.test.ts`, `token-guard.test.ts`, `bff.test.ts`, `locale.test.ts`; `vitest.config.ts`; `.github/workflows/ci.yml`
 
 ## Invariants
+
 - INV-1 Every change under `src/` ships the rebuilt `dist/` in the same PR. Why: git installs load `dist/` only (`"files": ["dist"]`, no build on install), and CI fails on `git diff --exit-code -- dist/` after `pnpm build` (commit 40436f2). Check: the diff touches `dist/<same module>.js` and `.d.ts` whenever it touches `src/`; `dist/` is never edited without a matching `src/` change.
 - INV-2 Redirect targets pass `getValidatedRedirectUrl`: `https:` only, no userinfo, host equal to `BASE_DOMAIN` or a single-level subdomain of it. `validateAuthConfig` keeps rejecting a `CURRENT_APP_DOMAIN` outside that rule, and `continue` is only appended when the current host is `CURRENT_APP_DOMAIN`. Why: the `continue` query value is attacker-controlled, so any loosening is an open redirect that hands off a signed-in session. Check: `rg -n "location\.(href|replace)|getValidatedRedirectUrl|isSingleLevelSubdomain" src/index.ts`; `describe('redirects and isLoggedIn'` in `src/__tests__/auth.test.ts`.
 - INV-3 Failure classification stays as shipped in 2.0.3: retryable statuses (`isRetryableStatus`: `429`, `408`, `5xx`) and network errors return the status and keep every credential; every other failure (`401`, `403`, `404`, any other non-retryable status, a missing or empty refresh token, a refresh response without `access`) calls `endSession()`. `isSessionError` is `401` only. Why: transient auth failures used to discard a refresh token valid for 48 h, and an expired refresh cookie used to render as "No Permission" instead of redirecting. Check: `rg -n "endSession\(|isRetryableStatus|clearCookies\(" src/index.ts`; `describe('reviveToken and verifyToken'` in `src/__tests__/auth.test.ts`.
@@ -24,6 +27,7 @@ Consumers install it from a git tag and load the committed `dist/`, not a regist
 - INV-9 A release bumps `version` in `package.json`, adds a `## [x.y.z], <date>` CHANGELOG entry, and is tagged `vx.y.z`; consumers pin `github:...#vx.y.z`. A changed public export (`Auth` method, `BffAuth`, `LocaleRuntime`, `PERMISSIONS`, `isSessionError`) or default behaviour is called out in that entry. Why: there is no registry and no release workflow, so the tag is the only artifact. Check: `rg -n '"version"' package.json`; `rg -n "^## " CHANGELOG.md | head -3`.
 
 ## Quality checks
+
 - Q-1 New behaviour has a Vitest case in the matching `src/__tests__/*.test.ts` that asserts which credentials remain afterwards, not only the return value.
 - Q-2 Nothing logs a token, refresh token or `Authorization` header; existing `console.error` calls log the error only.
 - Q-3 Code stays runnable on React Native: `location`, `document` and `Cookies` are reached only behind `!NATIVE_PLATFORM`, and storage goes through `getKeyValue`/`setKeyValue`.
@@ -31,19 +35,22 @@ Consumers install it from a git tag and load the committed `dist/`, not a regist
 - Q-5 Dependency overrides live in `pnpm-workspace.yaml` with an advisory reason; the `patchedDependencies` key there matches the file name in `patches/` after a `typedoc` bump.
 
 ## Cross-repo contracts
+
 - Every platform frontend and most nano apps depend on this repo as `github:NETIX-AI-OSS/envoy-ts-auth#v<version>`; a tag without a correct `dist/` breaks them all.
 - Endpoints come from user-management: `/auth/me/` (fields `permissions`, `groups_detailed`), and the token, verify, refresh and logout endpoints named in each app's `AuthConfig`. Locale endpoints are relative to `apiBaseUrl` and need trailing slashes (a slash-less URL 301s and can drop `Authorization`).
 - The permission catalog is owned by user-management; frontends import `PERMISSIONS` and `Permission` from here.
 
 ## Verify
+
 Precondition: `pnpm install --frozen-lockfile`.
+
 - `pnpm build && git diff --exit-code -- dist/` the CI artifact check
 - `pnpm test` all Vitest suites; `pnpm exec vitest run src/__tests__/auth.test.ts` one file
 - `pnpm docs:api` after a public API or catalog change
 
 ## Do not flag
+
 - `src/permissions.generated.ts`, `dist/**`, `docs/api/**`, `pnpm-lock.yaml`: generated; review their source instead.
-- `ALLOW_INSECURE_BROWSER_TOKEN_STORAGE`: deprecated but kept so upgrades do not break apps mid-migration.
 - `__setDefaultRetrySleepForTests` exported from `src/index.ts`: a test hook, marked `@internal`.
 - `getUser()` returning `undefined` after a caught error, and the `any` typing of `/auth/me/` data.
 - The `[Unreleased]` block sitting below the released entries in `CHANGELOG.md`.

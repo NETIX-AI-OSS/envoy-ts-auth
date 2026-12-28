@@ -106,9 +106,7 @@ class BffAuth {
             if (!(yield this.verifySession()))
                 return { authenticated: false, user: null };
             const user = yield this.getUser();
-            return user === null
-                ? { authenticated: false, user: null }
-                : { authenticated: true, user };
+            return user === null ? { authenticated: false, user: null } : { authenticated: true, user };
         });
     }
     logout() {

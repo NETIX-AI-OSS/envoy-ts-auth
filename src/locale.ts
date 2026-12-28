@@ -56,9 +56,7 @@ export interface BrowserStorageLike {
 }
 
 /** Adapts browser localStorage to the asynchronous locale storage contract. */
-export function createBrowserLocaleStorage(
-  storage?: BrowserStorageLike,
-): LocaleStorage {
+export function createBrowserLocaleStorage(storage?: BrowserStorageLike): LocaleStorage {
   const resolved = storage ?? globalThis.localStorage;
   if (!resolved) {
     throw new Error("envoy-ts-auth locale: browser localStorage is unavailable.");
@@ -71,9 +69,7 @@ export function createBrowserLocaleStorage(
 }
 
 /** Adapts React Native AsyncStorage without coupling the runtime to React Native. */
-export function createAsyncStorageLocaleStorage(
-  storage: AsyncStorageLike,
-): LocaleStorage {
+export function createAsyncStorageLocaleStorage(storage: AsyncStorageLike): LocaleStorage {
   return storage;
 }
 
@@ -169,17 +165,10 @@ export class LocaleRuntime {
 
   constructor(config: LocaleRuntimeConfig) {
     if (!config.apiBaseUrl || !config.application || !config.storage) {
-      throw new Error(
-        "envoy-ts-auth locale: apiBaseUrl, application, and storage are required.",
-      );
+      throw new Error("envoy-ts-auth locale: apiBaseUrl, application, and storage are required.");
     }
-    if (
-      !Number.isInteger(config.maxCacheEntries ?? 8) ||
-      (config.maxCacheEntries ?? 8) < 1
-    ) {
-      throw new Error(
-        "envoy-ts-auth locale: maxCacheEntries must be a positive integer.",
-      );
+    if (!Number.isInteger(config.maxCacheEntries ?? 8) || (config.maxCacheEntries ?? 8) < 1) {
+      throw new Error("envoy-ts-auth locale: maxCacheEntries must be a positive integer.");
     }
     const runtimeFetch = config.fetch ?? globalThis.fetch?.bind(globalThis);
     if (!runtimeFetch) {
@@ -192,19 +181,15 @@ export class LocaleRuntime {
       getAccessToken: config.getAccessToken,
       fetch: runtimeFetch,
       healthEndpoint: config.healthEndpoint ?? "healthz/",
-      effectiveEndpoint:
-        config.effectiveEndpoint ?? "api/organization-locale/effective/",
+      effectiveEndpoint: config.effectiveEndpoint ?? "api/organization-locale/effective/",
       preferenceEndpoint: config.preferenceEndpoint ?? "auth/me/language/",
       anonymousEffectiveEndpoint:
-        config.anonymousEffectiveEndpoint ??
-        "auth/organization-locale/effective/",
+        config.anonymousEffectiveEndpoint ?? "auth/organization-locale/effective/",
       maxCacheEntries: config.maxCacheEntries ?? 8,
       storageNamespace: config.storageNamespace ?? DEFAULT_NAMESPACE,
       // Strict on purpose: a misconfigured fallback must fail at construction, not silently
       // on the first bad read.
-      fallbackLanguage: normalizeLanguage(
-        config.fallbackLanguage ?? FALLBACK_LANGUAGE,
-      ),
+      fallbackLanguage: normalizeLanguage(config.fallbackLanguage ?? FALLBACK_LANGUAGE),
       onInvalidLanguage:
         config.onInvalidLanguage ??
         ((language, fallback) => {
@@ -219,10 +204,10 @@ export class LocaleRuntime {
   /** Returns true only when user-management answers its health endpoint successfully. */
   async checkHealth(): Promise<boolean> {
     try {
-      const response = await this.config.fetch(
-        this.url(this.config.healthEndpoint),
-        { method: "GET", credentials: "omit" },
-      );
+      const response = await this.config.fetch(this.url(this.config.healthEndpoint), {
+        method: "GET",
+        credentials: "omit",
+      });
       return response.ok;
     } catch {
       return false;
@@ -230,10 +215,7 @@ export class LocaleRuntime {
   }
 
   /** Loads an exact identity/org/app/language cache match, otherwise returns null. */
-  async hydrate(
-    identity: LocaleIdentity,
-    language: string,
-  ): Promise<LocaleCacheEnvelope | null> {
+  async hydrate(identity: LocaleIdentity, language: string): Promise<LocaleCacheEnvelope | null> {
     const normalized = normalizeIdentity(identity);
     const normalizedLanguage = this.normalizeLanguageLenient(language);
     const key = this.cacheKey(normalized, normalizedLanguage);
@@ -257,10 +239,7 @@ export class LocaleRuntime {
    * Health-gated authenticated refresh with ETag support and per-request deduplication.
    * On a transient outage it returns the exact cached catalog when one exists.
    */
-  async refreshEffective(
-    identity: LocaleIdentity,
-    language: string,
-  ): Promise<LocaleRefreshResult> {
+  async refreshEffective(identity: LocaleIdentity, language: string): Promise<LocaleRefreshResult> {
     const normalized = normalizeIdentity(identity);
     const normalizedLanguage = this.normalizeLanguageLenient(language);
     this.setActiveIdentity(normalized);
@@ -269,8 +248,7 @@ export class LocaleRuntime {
     if (existing) return existing;
 
     const generation = this.sessionGeneration;
-    let request: Promise<LocaleRefreshResult>;
-    request = this.performEffectiveRefresh(
+    const request: Promise<LocaleRefreshResult> = this.performEffectiveRefresh(
       normalized,
       normalizedLanguage,
       generation,
@@ -284,10 +262,7 @@ export class LocaleRuntime {
   }
 
   /** Saves the latest choice first, then attempts to reconcile it with the server. */
-  async setPreferredLanguage(
-    identity: LocaleIdentity,
-    language: string,
-  ): Promise<boolean> {
+  async setPreferredLanguage(identity: LocaleIdentity, language: string): Promise<boolean> {
     const normalized = normalizeIdentity(identity);
     const generation = this.sessionGeneration;
     const pending: PendingLanguage = {
@@ -296,10 +271,7 @@ export class LocaleRuntime {
       language: normalizeLanguage(language),
       updatedAt: this.config.now(),
     };
-    await this.config.storage.setItem(
-      this.pendingKey(normalized),
-      JSON.stringify(pending),
-    );
+    await this.config.storage.setItem(this.pendingKey(normalized), JSON.stringify(pending));
     if (!this.canReconcilePreference(normalized, generation)) return false;
     return this.reconcilePendingLanguage(normalized);
   }
@@ -312,8 +284,7 @@ export class LocaleRuntime {
     const key = this.pendingKey(normalized);
     const existing = this.preferenceInFlight.get(key);
     if (existing) return existing;
-    let request: Promise<boolean>;
-    request = this.performPendingLanguageReconciliation(
+    const request: Promise<boolean> = this.performPendingLanguageReconciliation(
       normalized,
       key,
       generation,
@@ -361,18 +332,15 @@ export class LocaleRuntime {
         return false;
       }
       try {
-        const response = await this.config.fetch(
-          this.url(this.config.preferenceEndpoint),
-          {
-            method: "PATCH",
-            credentials: "omit",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ preferred_language: pending.language }),
+        const response = await this.config.fetch(this.url(this.config.preferenceEndpoint), {
+          method: "PATCH",
+          credentials: "omit",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
-        );
+          body: JSON.stringify({ preferred_language: pending.language }),
+        });
         if (!response.ok || !isCurrent()) return false;
         // Do not erase a newer choice that arrived while this request was running.
         const latest = await this.safeGet(key);
@@ -387,10 +355,7 @@ export class LocaleRuntime {
     }
   }
 
-  private canReconcilePreference(
-    identity: NormalizedLocaleIdentity,
-    generation: number,
-  ): boolean {
+  private canReconcilePreference(identity: NormalizedLocaleIdentity, generation: number): boolean {
     // A standalone preference caller may not have selected an active catalog.
     return (
       generation === this.sessionGeneration &&
@@ -410,8 +375,7 @@ export class LocaleRuntime {
     const requestKey = `${normalizedLanguage}:${localeContextToken ?? ""}`;
     const existing = this.anonymousInFlight.get(requestKey);
     if (existing) return existing;
-    let request: Promise<EffectiveLocale>;
-    request = this.performAnonymousEffectiveFetch(
+    const request: Promise<EffectiveLocale> = this.performAnonymousEffectiveFetch(
       normalizedLanguage,
       localeContextToken,
     ).finally(() => {
@@ -469,9 +433,7 @@ export class LocaleRuntime {
     await this.removeIdentityStorage(normalized);
   }
 
-  private async removeIdentityStorage(
-    normalized: NormalizedLocaleIdentity,
-  ): Promise<void> {
+  private async removeIdentityStorage(normalized: NormalizedLocaleIdentity): Promise<void> {
     const index = await this.readIndex();
     const prefix = `${this.config.storageNamespace}:cache:${encode(normalized.userId)}:${encode(normalized.organizationId)}:`;
     const owned = index.filter((entry) => entry.key.startsWith(prefix));
@@ -531,10 +493,7 @@ export class LocaleRuntime {
         return { locale: cached.locale, source: "cache", notModified: true };
       }
       if (!response.ok) throw httpError("effective locale", response.status);
-      const locale = parseEffectiveLocale(
-        await response.json(),
-        this.config.application,
-      );
+      const locale = parseEffectiveLocale(await response.json(), this.config.application);
       const envelope: LocaleCacheEnvelope = {
         schemaVersion: 1,
         apiOrigin: this.apiOrigin(),
@@ -558,14 +517,8 @@ export class LocaleRuntime {
     }
   }
 
-  private assertCurrentSession(
-    identity: NormalizedLocaleIdentity,
-    generation: number,
-  ): void {
-    if (
-      generation !== this.sessionGeneration ||
-      !sameIdentity(this.activeIdentity, identity)
-    ) {
+  private assertCurrentSession(identity: NormalizedLocaleIdentity, generation: number): void {
+    if (generation !== this.sessionGeneration || !sameIdentity(this.activeIdentity, identity)) {
       throw new LocaleSessionChangedError();
     }
   }
@@ -581,9 +534,7 @@ export class LocaleRuntime {
     index.push({ key, accessedAt: this.config.now() });
     index.sort((a, b) => b.accessedAt - a.accessedAt);
     const evicted = index.slice(this.config.maxCacheEntries);
-    await Promise.all(
-      evicted.map((entry) => this.config.storage.removeItem(entry.key)),
-    );
+    await Promise.all(evicted.map((entry) => this.config.storage.removeItem(entry.key)));
     await this.writeIndex(index.slice(0, this.config.maxCacheEntries));
   }
 
@@ -601,9 +552,7 @@ export class LocaleRuntime {
       return Array.isArray(parsed)
         ? parsed.filter(
             (entry) =>
-              entry &&
-              typeof entry.key === "string" &&
-              typeof entry.accessedAt === "number",
+              entry && typeof entry.key === "string" && typeof entry.accessedAt === "number",
           )
         : [];
     } catch {
@@ -703,20 +652,14 @@ export class LocaleRuntime {
   }
 }
 
-function parseEffectiveLocale(
-  value: unknown,
-  application: string,
-): EffectiveLocale {
+function parseEffectiveLocale(value: unknown, application: string): EffectiveLocale {
   if (!isEffectiveLocale(value, application)) {
     throw new LocalePayloadError();
   }
   return value;
 }
 
-function isEffectiveLocale(
-  value: unknown,
-  application: string,
-): value is EffectiveLocale {
+function isEffectiveLocale(value: unknown, application: string): value is EffectiveLocale {
   if (!value || typeof value !== "object") return false;
   const locale = value as Partial<EffectiveLocale>;
   return (
@@ -740,10 +683,7 @@ function isTranslationObject(value: unknown): value is LocaleTranslations {
 function normalizeIdentity(identity: LocaleIdentity): NormalizedLocaleIdentity {
   return {
     userId: normalizeSegment(String(identity.userId), "userId"),
-    organizationId: normalizeSegment(
-      String(identity.organizationId),
-      "organizationId",
-    ),
+    organizationId: normalizeSegment(String(identity.organizationId), "organizationId"),
   };
 }
 
@@ -760,10 +700,7 @@ function normalizeSegment(value: string, name: string): string {
   if (!normalized) {
     throw new Error(`envoy-ts-auth locale: ${name} is required.`);
   }
-  if (
-    name === "application" &&
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)
-  ) {
+  if (name === "application" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) {
     throw new Error("envoy-ts-auth locale: application must be a lowercase slug.");
   }
   return normalized;
@@ -780,10 +717,7 @@ function sameIdentity(
   return (
     left === right ||
     Boolean(
-      left &&
-        right &&
-        left.userId === right.userId &&
-        left.organizationId === right.organizationId,
+      left && right && left.userId === right.userId && left.organizationId === right.organizationId,
     )
   );
 }
@@ -794,10 +728,7 @@ function isPlatformIdClaim(claim: unknown): claim is string | number {
     : typeof claim === "string" && /^[0-9]+$/.test(claim);
 }
 
-function tokenMatchesLocaleIdentity(
-  token: string,
-  identity: NormalizedLocaleIdentity,
-): boolean {
+function tokenMatchesLocaleIdentity(token: string, identity: NormalizedLocaleIdentity): boolean {
   const claims = readPlatformAccessClaims(token);
   // The backend still authenticates every token. This can only reject a scope mismatch.
   return claims === null || sameIdentity(claims, identity);
@@ -806,13 +737,7 @@ function tokenMatchesLocaleIdentity(
 function readPlatformAccessClaims(token: string): NormalizedLocaleIdentity | null {
   const parts = token.split(".");
   const payload = parts[1];
-  if (
-    parts.length !== 3 ||
-    !parts[0] ||
-    !payload ||
-    !parts[2] ||
-    payload.length % 4 === 1
-  ) {
+  if (parts.length !== 3 || !parts[0] || !payload || !parts[2] || payload.length % 4 === 1) {
     return null;
   }
 
@@ -836,8 +761,10 @@ function readPlatformAccessClaims(token: string): NormalizedLocaleIdentity | nul
   try {
     const claims: unknown = JSON.parse(decodeURIComponent(encoded));
     if (!claims || typeof claims !== "object") return null;
-    const { token_type, auth_version, user_id, organization_id } =
-      claims as Record<string, unknown>;
+    const { token_type, auth_version, user_id, organization_id } = claims as Record<
+      string,
+      unknown
+    >;
     if (
       token_type !== "access" ||
       typeof auth_version !== "number" ||
@@ -855,7 +782,10 @@ function readPlatformAccessClaims(token: string): NormalizedLocaleIdentity | nul
 }
 
 class LocaleHttpError extends Error {
-  constructor(operation: string, readonly status: number) {
+  constructor(
+    operation: string,
+    readonly status: number,
+  ) {
     super(`envoy-ts-auth locale: ${operation} request failed (${status}).`);
   }
 }
@@ -880,8 +810,7 @@ function isTransientFailure(error: unknown): boolean {
   if (
     error instanceof LocalePayloadError ||
     error instanceof LocaleSessionChangedError ||
-    (error instanceof Error &&
-      (error.name === "AbortError" || error instanceof SyntaxError))
+    (error instanceof Error && (error.name === "AbortError" || error instanceof SyntaxError))
   ) {
     return false;
   }

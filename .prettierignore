@@ -1,0 +1,8 @@
+dist
+docs/api
+coverage
+node_modules
+patches
+pnpm-lock.yaml
+LICENSE
+src/permissions.generated.ts

@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import { ERROR_MESSAGES, REDIRECT_DESTINATION_URL } from "./conf/settings";
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- deliberate CommonJS interop for es2016 output
 import Cookies = require("js-cookie");
 export { BffAuth, type BffAuthConfig, type BffSession } from "./bff";
 
@@ -25,9 +27,7 @@ let defaultRetrySleep: (ms: number) => Promise<void> = (ms) =>
  * Test-only hook that swaps the default `setTimeout`-based sleep used by {@link fetchIdempotentWithRetry}, so tests skip real backoff delays.
  * @internal
  */
-export function __setDefaultRetrySleepForTests(
-  sleep: (ms: number) => Promise<void>,
-) {
+export function __setDefaultRetrySleepForTests(sleep: (ms: number) => Promise<void>) {
   defaultRetrySleep = sleep;
 }
 
@@ -37,11 +37,7 @@ function isRetryableStatus(status: number): boolean {
   return RETRYABLE_STATUSES.has(status) || (status >= 500 && status <= 599);
 }
 
-function computeBackoffDelay(
-  attempt: number,
-  baseDelayMs: number,
-  maxDelayMs: number,
-): number {
+function computeBackoffDelay(attempt: number, baseDelayMs: number, maxDelayMs: number): number {
   const exponential = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
   return exponential * (0.5 + Math.random() * 0.5);
 }
@@ -80,8 +76,7 @@ async function fetchIdempotentWithRetry(
       if (attempt >= maxRetries) {
         return response;
       }
-      const retryAfterMs =
-        response.status === 429 ? parseRetryAfterMs(response) : null;
+      const retryAfterMs = response.status === 429 ? parseRetryAfterMs(response) : null;
       const delay =
         retryAfterMs !== null
           ? Math.min(retryAfterMs, maxDelayMs)
@@ -229,11 +224,6 @@ export type AuthConfig = {
   SESSION_TOKEN_ENDPOINT?: string;
   /** `host-session`: ends the browser session for every app. Default `/auth/session/logout/`. */
   SESSION_LOGOUT_ENDPOINT?: string;
-  /**
-   * @deprecated Use `BROWSER_SESSION_MODE`. Retained so upgrading this library
-   * cannot break applications during the coordinated BFF migration.
-   */
-  ALLOW_INSECURE_BROWSER_TOKEN_STORAGE?: boolean;
   /** Callback for login event */
   ON_LOGIN?: () => void;
   /** Callback for logout event */
@@ -255,6 +245,7 @@ class Auth {
   private hostSessionRevive: Promise<HostSessionReviveResult> | null = null;
   private userSession: {
     bearer: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- /auth/me/ payload is intentionally untyped
     cached?: { data: Record<string, any>; fetchedAt: number };
   } | null = null;
   // One involuntary redirect per dead session; deliberate login/logout re-arm it below.
@@ -329,10 +320,7 @@ class Auth {
 
   /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
   private get hostSession() {
-    return (
-      !this.config.NATIVE_PLATFORM &&
-      this.config.BROWSER_SESSION_MODE === "host-session"
-    );
+    return !this.config.NATIVE_PLATFORM && this.config.BROWSER_SESSION_MODE === "host-session";
   }
 
   /** In host-session mode, the storage key for `key`, or `null` for the refresh token, which JavaScript never holds. */
@@ -368,14 +356,8 @@ class Auth {
   }
 
   /** Best-effort server revocation; local invalidation never depends on it. */
-  private async revokeServerSession(
-    accessToken: string | null,
-    refreshToken: string | null,
-  ) {
-    if (
-      !this.authConfig.LOGOUT_ENDPOINT ||
-      (!accessToken && !refreshToken)
-    ) {
+  private async revokeServerSession(accessToken: string | null, refreshToken: string | null) {
+    if (!this.authConfig.LOGOUT_ENDPOINT || (!accessToken && !refreshToken)) {
       return;
     }
     try {
@@ -385,16 +367,13 @@ class Auth {
       if (accessToken) {
         headers.Authorization = `Bearer ${accessToken}`;
       }
-      await fetch(
-        `${this.authConfig.AUTH_BASE_URL}${this.authConfig.LOGOUT_ENDPOINT}`,
-        {
-          method: "POST",
-          // Bearer-only flow: never let a platform cookie jar attach an ambient session.
-          credentials: "omit",
-          headers,
-          body: JSON.stringify(refreshToken ? { refresh: refreshToken } : {}),
-        },
-      );
+      await fetch(`${this.authConfig.AUTH_BASE_URL}${this.authConfig.LOGOUT_ENDPOINT}`, {
+        method: "POST",
+        // Bearer-only flow: never let a platform cookie jar attach an ambient session.
+        credentials: "omit",
+        headers,
+        body: JSON.stringify(refreshToken ? { refresh: refreshToken } : {}),
+      });
     } catch (error: unknown) {
       console.error("envoy-ts-auth-logout revoke error: ", error);
     }
@@ -524,10 +503,7 @@ class Auth {
       const loginUrl = new URL(this.authConfig.LOGIN_PAGE_URL);
       // The login app points LOGIN_PAGE_URL at itself, so navigating from there would loop it.
       if (isCurrentPage(loginUrl)) return;
-      const redirectUrl = getValidatedRedirectUrl(
-        location.href,
-        this.authConfig,
-      );
+      const redirectUrl = getValidatedRedirectUrl(location.href, this.authConfig);
 
       if (
         redirectUrl &&
@@ -557,10 +533,8 @@ class Auth {
     if (this.authConfig.NATIVE_PLATFORM) return;
     const searchParams = new URLSearchParams(location.search);
     const sourceUrl =
-      getValidatedRedirectUrl(
-        searchParams.get(REDIRECT_DESTINATION_URL),
-        this.authConfig,
-      ) ?? this.authConfig.LAUNCHPAD_PAGE_URL;
+      getValidatedRedirectUrl(searchParams.get(REDIRECT_DESTINATION_URL), this.authConfig) ??
+      this.authConfig.LAUNCHPAD_PAGE_URL;
     if (sourceUrl) location.replace(sourceUrl);
   }
 
@@ -576,8 +550,7 @@ class Auth {
       const generation = this.sessionGeneration;
       // A delegated token getter can provide a bearer without using Auth's storage.
       // When storage is involved, the exact access credential must stay current.
-      const storageBacked =
-        this.cachedToken !== null || beforeLookup !== generation;
+      const storageBacked = this.cachedToken !== null || beforeLookup !== generation;
       if (storageBacked) {
         const stored = await this.getKeyValue("token");
         if (generation !== this.sessionGeneration || stored !== token) {
@@ -585,32 +558,23 @@ class Auth {
         }
       }
 
-      const session =
-        this.userSession?.bearer === token ? this.userSession : { bearer: token };
+      const session = this.userSession?.bearer === token ? this.userSession : { bearer: token };
       this.userSession = session;
-      if (
-        session.cached?.data &&
-        Date.now() - session.cached.fetchedAt < Auth.CACHE_DURATION
-      ) {
+      if (session.cached?.data && Date.now() - session.cached.fetchedAt < Auth.CACHE_DURATION) {
         return session.cached.data;
       }
-      const response = await fetchIdempotentWithRetry(
-        `${this.authConfig.AUTH_BASE_URL}/auth/me/`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+      const response = await fetchIdempotentWithRetry(`${this.authConfig.AUTH_BASE_URL}/auth/me/`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+      });
       if (response) {
         // 403/429/5xx do not invalidate a session.
         if (!response.ok && !isSessionError(response.status)) return null;
         const data = response.ok ? await response.json() : null;
-        const currentToken = storageBacked
-          ? await this.getKeyValue("token")
-          : token;
+        const currentToken = storageBacked ? await this.getKeyValue("token") : token;
         // Check after decoding as another tab may replace the bearer at either await.
         if (this.userSession !== session || currentToken !== token) {
           return null;
@@ -638,7 +602,10 @@ class Auth {
         const topLevel: string[] = Array.isArray(user.permissions) ? user.permissions : [];
         const groupPermissions: string[] = user?.groups_detailed
           ? Object.values(user.groups_detailed)
-              .map((entry: any) => entry?.permissions ?? [])
+              .map((entry: unknown) => {
+                const perms = (entry as { permissions?: string[] } | null | undefined)?.permissions;
+                return Array.isArray(perms) ? perms : [];
+              })
               .flat()
           : [];
         const normalized = [...topLevel, ...groupPermissions].map(
@@ -684,9 +651,7 @@ class Auth {
     try {
       const user = await this.getUser();
       if (user) {
-        const groups: string[] = user?.groups_detailed
-          ? Object.keys(user?.groups_detailed)
-          : [];
+        const groups: string[] = user?.groups_detailed ? Object.keys(user?.groups_detailed) : [];
         return groups;
       }
     } catch (error: unknown) {
@@ -770,9 +735,7 @@ class Auth {
         message: "Refresh token cookie, not found. Please log in",
       };
     } else {
-      const refreshToken = nativeRefresh
-        ? nativeRefresh.value
-        : await this.getKeyValue("refresh");
+      const refreshToken = nativeRefresh ? nativeRefresh.value : await this.getKeyValue("refresh");
       if (!refreshToken) {
         await this.endSession();
         return {
@@ -880,7 +843,7 @@ class Auth {
       return { status: "failed", message: "Session changed" };
     }
     if (response.ok) {
-      let data: { access?: unknown } | null = null;
+      let data: { access?: unknown } | null;
       try {
         data = await response.json();
       } catch {
@@ -906,10 +869,7 @@ class Auth {
   }
 
   /** Host-session logout: the auth host ends the session for every app, even without a live access token. */
-  private async revokeHostSession(
-    accessToken: string | null,
-    legacyRefreshToken: string | null,
-  ) {
+  private async revokeHostSession(accessToken: string | null, legacyRefreshToken: string | null) {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       [HOST_SESSION_HEADER]: "1",
@@ -925,9 +885,7 @@ class Auth {
           // Deliberately both: the cookie names the session to end, the bearer is revoked with it.
           credentials: "include",
           headers,
-          body: JSON.stringify(
-            legacyRefreshToken ? { refresh: legacyRefreshToken } : {},
-          ),
+          body: JSON.stringify(legacyRefreshToken ? { refresh: legacyRefreshToken } : {}),
         },
       );
     } catch (error: unknown) {
@@ -1078,10 +1036,7 @@ class Auth {
             const previousAccessToken = await this.getKeyValue("token");
             const previousRefreshToken = await this.getKeyValue("refresh");
             await this.clearCookies();
-            await this.revokeServerSession(
-              previousAccessToken,
-              previousRefreshToken,
-            );
+            await this.revokeServerSession(previousAccessToken, previousRefreshToken);
             await this.setKeyValue({
               key: "token",
               value: data.access,
@@ -1142,35 +1097,29 @@ export function isSessionError(status: number): boolean {
   return status === 401;
 }
 
-export {
-  guardTokenRefresh,
-  readClaims,
-  tokenExpiresSoon,
-  type TokenClaims,
-} from "./token-guard";
+export { guardTokenRefresh, readClaims, type TokenClaims, tokenExpiresSoon } from "./token-guard";
 
 // Canonical permission catalog, generated from user-management.
 export {
-  PERMISSIONS,
-  PERMISSION_SET,
-  PERMISSIONS_BY_MODULE,
-  type Permission,
-} from "./permissions.generated";
-
-export {
-  LocaleRuntime,
-  createAsyncStorageLocaleStorage,
-  createBrowserLocaleStorage,
   type AsyncStorageLike,
   type BrowserStorageLike,
+  createAsyncStorageLocaleStorage,
+  createBrowserLocaleStorage,
   type EffectiveLocale,
   type LocaleCacheEnvelope,
   type LocaleIdentity,
   type LocaleRefreshResult,
+  LocaleRuntime,
   type LocaleRuntimeConfig,
   type LocaleStorage,
   type LocaleTranslations,
 } from "./locale";
+export {
+  type Permission,
+  PERMISSION_SET,
+  PERMISSIONS,
+  PERMISSIONS_BY_MODULE,
+} from "./permissions.generated";
 
 /**
  * The attributes every session cookie is written and removed with. `SameSite=None` is the shared-
@@ -1205,12 +1154,10 @@ function validateAuthConfig(config: AuthConfig) {
     "TOKEN_ENDPOINT",
   ];
   const missingProperties: string[] = requiredProperties.filter(
-    (prop) => !config.hasOwnProperty(prop),
+    (prop) => !Object.prototype.hasOwnProperty.call(config, prop),
   );
   if (missingProperties.length > 0) {
-    throw new Error(
-      `${ERROR_MESSAGES.MISSING_PROPERTIES}: ${missingProperties.join(", ")}`,
-    );
+    throw new Error(`${ERROR_MESSAGES.MISSING_PROPERTIES}: ${missingProperties.join(", ")}`);
   }
 
   if (
@@ -1232,9 +1179,7 @@ function validateAuthConfig(config: AuthConfig) {
       typeof nativeStorage.setItem !== "function" ||
       typeof nativeStorage.removeItem !== "function")
   ) {
-    throw new Error(
-      "envoy-ts-auth: NATIVE_STORAGE must provide getItem, setItem and removeItem.",
-    );
+    throw new Error("envoy-ts-auth: NATIVE_STORAGE must provide getItem, setItem and removeItem.");
   }
 
   const baseDomain = normalizeHostname(config.BASE_DOMAIN);
@@ -1244,20 +1189,14 @@ function validateAuthConfig(config: AuthConfig) {
     throw new Error("envoy-ts-auth: BASE_DOMAIN must be a valid hostname.");
   }
 
-  if (
-    currentAppDomain !== baseDomain &&
-    !isSingleLevelSubdomain(currentAppDomain, baseDomain)
-  ) {
+  if (currentAppDomain !== baseDomain && !isSingleLevelSubdomain(currentAppDomain, baseDomain)) {
     throw new Error(
       "envoy-ts-auth: CURRENT_APP_DOMAIN must match BASE_DOMAIN or be a single-level subdomain of it.",
     );
   }
 }
 
-function getValidatedRedirectUrl(
-  candidateUrl: string | null,
-  config: AuthConfig,
-): string | null {
+function getValidatedRedirectUrl(candidateUrl: string | null, config: AuthConfig): string | null {
   if (!candidateUrl) return null;
 
   try {
@@ -1281,9 +1220,7 @@ function getValidatedRedirectUrl(
 }
 
 function isAllowedRedirectHostname(hostname: string, baseDomain: string) {
-  return (
-    hostname === baseDomain || isSingleLevelSubdomain(hostname, baseDomain)
-  );
+  return hostname === baseDomain || isSingleLevelSubdomain(hostname, baseDomain);
 }
 
 function isSingleLevelSubdomain(hostname: string, baseDomain: string) {
