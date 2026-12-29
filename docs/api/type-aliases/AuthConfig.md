@@ -8,30 +8,17 @@
 
 > **AuthConfig** = `object`
 
-Defined in: [src/index.ts:172](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L172)
+Defined in: [src/index.ts:167](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L167)
 
 Configuration object for authentication.
 
 ## Properties
 
-### ~~ALLOW\_INSECURE\_BROWSER\_TOKEN\_STORAGE?~~
-
-> `optional` **ALLOW\_INSECURE\_BROWSER\_TOKEN\_STORAGE?**: `boolean`
-
-Defined in: [src/index.ts:236](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L236)
-
-#### Deprecated
-
-Use `BROWSER_SESSION_MODE`. Retained so upgrading this library
-cannot break applications during the coordinated BFF migration.
-
-***
-
 ### AUTH\_BASE\_URL
 
 > **AUTH\_BASE\_URL**: `string`
 
-Defined in: [src/index.ts:193](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L193)
+Defined in: [src/index.ts:188](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L188)
 
 Base URL for authentication API
 
@@ -41,7 +28,7 @@ Base URL for authentication API
 
 > **BASE\_DOMAIN**: `string`
 
-Defined in: [src/index.ts:187](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L187)
+Defined in: [src/index.ts:182](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L182)
 
 Base hostname allowed for redirects
 
@@ -51,7 +38,7 @@ Base hostname allowed for redirects
 
 > `optional` **BROWSER\_SESSION\_MODE?**: [`BrowserSessionMode`](BrowserSessionMode.md)
 
-Defined in: [src/index.ts:227](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L227)
+Defined in: [src/index.ts:222](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L222)
 
 Browser migration control. `legacy-shared-cookie` (the default) preserves
 one-point login for existing applications by reading and writing the
@@ -72,7 +59,7 @@ login bootstrap to BffAuth. Native platforms ignore this setting.
 
 > **COOKIE\_DOMAIN**: `string`
 
-Defined in: [src/index.ts:185](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L185)
+Defined in: [src/index.ts:180](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L180)
 
 Domain for the cookie
 
@@ -82,7 +69,7 @@ Domain for the cookie
 
 > **COOKIE\_REFRESH\_TTL**: `string`
 
-Defined in: [src/index.ts:176](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L176)
+Defined in: [src/index.ts:171](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L171)
 
 Refresh token cookie time-to-live (in seconds)
 
@@ -92,7 +79,7 @@ Refresh token cookie time-to-live (in seconds)
 
 > **COOKIE\_SECURE**: `boolean`
 
-Defined in: [src/index.ts:183](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L183)
+Defined in: [src/index.ts:178](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L178)
 
 Whether the session cookies carry `Secure` (and with it `SameSite=None`). Keep `true`
 deployed. `false` writes plain `SameSite=Lax` cookies, which any page can store, use it
@@ -105,7 +92,7 @@ cannot store a `Secure` cookie at all.
 
 > **COOKIE\_TOKEN\_TTL**: `string`
 
-Defined in: [src/index.ts:174](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L174)
+Defined in: [src/index.ts:169](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L169)
 
 Token cookie time-to-live (in seconds)
 
@@ -115,7 +102,7 @@ Token cookie time-to-live (in seconds)
 
 > **CURRENT\_APP\_DOMAIN**: `string`
 
-Defined in: [src/index.ts:189](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L189)
+Defined in: [src/index.ts:184](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L184)
 
 Current app hostname used when preserving redirects
 
@@ -125,7 +112,7 @@ Current app hostname used when preserving redirects
 
 > **LAUNCHPAD\_PAGE\_URL**: `string`
 
-Defined in: [src/index.ts:195](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L195)
+Defined in: [src/index.ts:190](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L190)
 
 URL for the launchpad page
 
@@ -135,7 +122,7 @@ URL for the launchpad page
 
 > **LOGIN\_PAGE\_URL**: `string`
 
-Defined in: [src/index.ts:191](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L191)
+Defined in: [src/index.ts:186](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L186)
 
 URL for the login page
 
@@ -145,7 +132,7 @@ URL for the login page
 
 > `optional` **LOGOUT\_ENDPOINT?**: `string`
 
-Defined in: [src/index.ts:203](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L203)
+Defined in: [src/index.ts:198](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L198)
 
 Optional endpoint for revoking the server-side session during logout
 
@@ -155,7 +142,7 @@ Optional endpoint for revoking the server-side session during logout
 
 > `optional` **NATIVE\_PLATFORM?**: `boolean`
 
-Defined in: [src/index.ts:205](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L205)
+Defined in: [src/index.ts:200](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L200)
 
 Set to true if running on a native platform
 
@@ -165,7 +152,7 @@ Set to true if running on a native platform
 
 > `optional` **NATIVE\_STORAGE?**: [`NativeTokenStorage`](NativeTokenStorage.md)
 
-Defined in: [src/index.ts:212](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L212)
+Defined in: [src/index.ts:207](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L207)
 
 Native token store, used only when `NATIVE_PLATFORM` is true. Defaults to AsyncStorage,
 which is unencrypted app storage that device backups include; pass a Keychain/Keystore-backed
@@ -178,7 +165,7 @@ out of plain storage. Moving tokens an older build left in AsyncStorage is the a
 
 > `optional` **ON\_LOGIN?**: () => `void`
 
-Defined in: [src/index.ts:238](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L238)
+Defined in: [src/index.ts:228](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L228)
 
 Callback for login event
 
@@ -192,7 +179,7 @@ Callback for login event
 
 > `optional` **ON\_LOGOUT?**: () => `void`
 
-Defined in: [src/index.ts:240](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L240)
+Defined in: [src/index.ts:230](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L230)
 
 Callback for logout event
 
@@ -206,7 +193,7 @@ Callback for logout event
 
 > **REFRESH\_ENDPOINT**: `string`
 
-Defined in: [src/index.ts:197](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L197)
+Defined in: [src/index.ts:192](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L192)
 
 Endpoint for refreshing tokens
 
@@ -216,7 +203,7 @@ Endpoint for refreshing tokens
 
 > `optional` **SESSION\_LOGOUT\_ENDPOINT?**: `string`
 
-Defined in: [src/index.ts:231](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L231)
+Defined in: [src/index.ts:226](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L226)
 
 `host-session`: ends the browser session for every app. Default `/auth/session/logout/`.
 
@@ -226,7 +213,7 @@ Defined in: [src/index.ts:231](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > `optional` **SESSION\_TOKEN\_ENDPOINT?**: `string`
 
-Defined in: [src/index.ts:229](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L229)
+Defined in: [src/index.ts:224](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L224)
 
 `host-session`: exchanges the auth host's session cookie for an access token. Default `/auth/session/token/`.
 
@@ -236,7 +223,7 @@ Defined in: [src/index.ts:229](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **TOKEN\_ENDPOINT**: `string`
 
-Defined in: [src/index.ts:201](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L201)
+Defined in: [src/index.ts:196](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L196)
 
 Endpoint for obtaining tokens
 
@@ -246,6 +233,6 @@ Endpoint for obtaining tokens
 
 > **VERIFY\_ENDPOINT**: `string`
 
-Defined in: [src/index.ts:199](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L199)
+Defined in: [src/index.ts:194](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L194)
 
 Endpoint for verifying tokens

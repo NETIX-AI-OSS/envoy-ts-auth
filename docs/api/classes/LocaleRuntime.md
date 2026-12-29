@@ -6,7 +6,7 @@
 
 # Class: LocaleRuntime
 
-Defined in: [src/locale.ts:143](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L143)
+Defined in: [src/locale.ts:139](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L139)
 
 Framework-neutral organization locale coordinator.
 
@@ -19,7 +19,7 @@ persistence, health-gated network reconciliation, and conditional requests.
 
 > **new LocaleRuntime**(`config`): `LocaleRuntime`
 
-Defined in: [src/locale.ts:170](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L170)
+Defined in: [src/locale.ts:166](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L166)
 
 #### Parameters
 
@@ -37,7 +37,7 @@ Defined in: [src/locale.ts:170](https://github.com/NETIX-AI-OSS/envoy-ts-auth/bl
 
 > **checkHealth**(): `Promise`\<`boolean`\>
 
-Defined in: [src/locale.ts:220](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L220)
+Defined in: [src/locale.ts:205](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L205)
 
 Returns true only when user-management answers its health endpoint successfully.
 
@@ -51,7 +51,7 @@ Returns true only when user-management answers its health endpoint successfully.
 
 > **clearIdentity**(`identity`): `Promise`\<`void`\>
 
-Defined in: [src/locale.ts:465](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L465)
+Defined in: [src/locale.ts:429](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L429)
 
 Removes all persisted locale and pending-preference state for one identity.
 
@@ -71,7 +71,7 @@ Removes all persisted locale and pending-preference state for one identity.
 
 > **fetchAnonymousEffective**(`language`, `localeContextToken?`): `Promise`\<[`EffectiveLocale`](../type-aliases/EffectiveLocale.md)\>
 
-Defined in: [src/locale.ts:405](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L405)
+Defined in: [src/locale.ts:370](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L370)
 
 Fetches universal-login copy before authentication. The context token is
 carried only in X-Locale-Context and is never persisted by this runtime.
@@ -96,7 +96,7 @@ carried only in X-Locale-Context and is never persisted by this runtime.
 
 > **handleLogout**(`identity?`): `Promise`\<`void`\>
 
-Defined in: [src/locale.ts:484](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L484)
+Defined in: [src/locale.ts:446](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L446)
 
 Logout hook: clears the supplied (or active) identity without affecting other users.
 
@@ -116,7 +116,7 @@ Logout hook: clears the supplied (or active) identity without affecting other us
 
 > **hydrate**(`identity`, `language`): `Promise`\<[`LocaleCacheEnvelope`](../type-aliases/LocaleCacheEnvelope.md) \| `null`\>
 
-Defined in: [src/locale.ts:233](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L233)
+Defined in: [src/locale.ts:218](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L218)
 
 Loads an exact identity/org/app/language cache match, otherwise returns null.
 
@@ -140,7 +140,7 @@ Loads an exact identity/org/app/language cache match, otherwise returns null.
 
 > **notifyTokenChanged**(): `void`
 
-Defined in: [src/locale.ts:453](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L453)
+Defined in: [src/locale.ts:417](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L417)
 
 Call after access-token replacement so no in-flight response crosses sessions.
 
@@ -154,7 +154,7 @@ Call after access-token replacement so no in-flight response crosses sessions.
 
 > **reconcilePendingLanguage**(`identity`): `Promise`\<`boolean`\>
 
-Defined in: [src/locale.ts:308](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L308)
+Defined in: [src/locale.ts:280](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L280)
 
 Replays the latest offline language choice. Returns false while still pending.
 
@@ -174,7 +174,7 @@ Replays the latest offline language choice. Returns false while still pending.
 
 > **refreshEffective**(`identity`, `language`): `Promise`\<[`LocaleRefreshResult`](../type-aliases/LocaleRefreshResult.md)\>
 
-Defined in: [src/locale.ts:260](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L260)
+Defined in: [src/locale.ts:242](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L242)
 
 Health-gated authenticated refresh with ETag support and per-request deduplication.
 On a transient outage it returns the exact cached catalog when one exists.
@@ -199,7 +199,7 @@ On a transient outage it returns the exact cached catalog when one exists.
 
 > **setActiveIdentity**(`identity`): `void`
 
-Defined in: [src/locale.ts:444](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L444)
+Defined in: [src/locale.ts:408](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L408)
 
 Marks an identity active and drops request state when the subject/org changes.
 
@@ -219,7 +219,7 @@ Marks an identity active and drops request state when the subject/org changes.
 
 > **setPreferredLanguage**(`identity`, `language`): `Promise`\<`boolean`\>
 
-Defined in: [src/locale.ts:287](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/locale.ts#L287)
+Defined in: [src/locale.ts:265](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/locale.ts#L265)
 
 Saves the latest choice first, then attempts to reconcile it with the server.
 

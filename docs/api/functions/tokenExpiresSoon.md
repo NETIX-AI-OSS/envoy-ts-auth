@@ -8,7 +8,7 @@
 
 > **tokenExpiresSoon**(`token`, `nowMs?`): `boolean`
 
-Defined in: [src/token-guard.ts:44](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/token-guard.ts#L44)
+Defined in: [src/token-guard.ts:44](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/token-guard.ts#L44)
 
 Whether a JWT has expired or expires within 60 seconds (half its lifetime, when that is shorter).
 

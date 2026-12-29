@@ -17,9 +17,7 @@ export type BffAuthConfig = {
   navigate?: (url: string) => void;
 };
 
-export type BffSession<T> =
-  | { authenticated: true; user: T }
-  | { authenticated: false; user: null };
+export type BffSession<T> = { authenticated: true; user: T } | { authenticated: false; user: null };
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -135,9 +133,7 @@ export class BffAuth {
   async bootstrap<T = Record<string, unknown>>(): Promise<BffSession<T>> {
     if (!(await this.verifySession())) return { authenticated: false, user: null };
     const user = await this.getUser<T>();
-    return user === null
-      ? { authenticated: false, user: null }
-      : { authenticated: true, user };
+    return user === null ? { authenticated: false, user: null } : { authenticated: true, user };
   }
 
   async logout(): Promise<void> {

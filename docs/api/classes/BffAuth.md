@@ -6,7 +6,7 @@
 
 # Class: BffAuth
 
-Defined in: [src/bff.ts:26](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L26)
+Defined in: [src/bff.ts:24](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L24)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/bff.ts:26](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/e
 
 > **new BffAuth**(`config`): `BffAuth`
 
-Defined in: [src/bff.ts:39](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L39)
+Defined in: [src/bff.ts:37](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L37)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [src/bff.ts:39](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/e
 
 > **bootstrap**\<`T`\>(): `Promise`\<[`BffSession`](../type-aliases/BffSession.md)\<`T`\>\>
 
-Defined in: [src/bff.ts:135](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L135)
+Defined in: [src/bff.ts:133](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L133)
 
 Restores application state after the BFF callback has created its host-only session.
 
@@ -52,7 +52,7 @@ Restores application state after the BFF callback has created its host-only sess
 
 > **getAuthorizationUrl**(`returnTo?`): `URL`
 
-Defined in: [src/bff.ts:95](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L95)
+Defined in: [src/bff.ts:93](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L93)
 
 Builds the same-origin entry point for authorization-code login. The BFF
 must generate and retain state and the PKCE verifier before it
@@ -74,7 +74,7 @@ redirects to the identity provider. No OAuth secret is stored in the browser.
 
 > **getOAuthCallbackUrl**(): `URL`
 
-Defined in: [src/bff.ts:109](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L109)
+Defined in: [src/bff.ts:107](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L107)
 
 The same-origin callback URL to register for this application at the identity provider.
 
@@ -88,7 +88,7 @@ The same-origin callback URL to register for this application at the identity pr
 
 > **getUser**\<`T`\>(): `Promise`\<`T` \| `null`\>
 
-Defined in: [src/bff.ts:127](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L127)
+Defined in: [src/bff.ts:125](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L125)
 
 #### Type Parameters
 
@@ -106,7 +106,7 @@ Defined in: [src/bff.ts:127](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/
 
 > **login**(`username`, `password`): `Promise`\<`boolean`\>
 
-Defined in: [src/bff.ts:113](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L113)
+Defined in: [src/bff.ts:111](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L111)
 
 #### Parameters
 
@@ -128,7 +128,7 @@ Defined in: [src/bff.ts:113](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/
 
 > **logout**(): `Promise`\<`void`\>
 
-Defined in: [src/bff.ts:143](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L143)
+Defined in: [src/bff.ts:139](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L139)
 
 #### Returns
 
@@ -140,7 +140,7 @@ Defined in: [src/bff.ts:143](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/
 
 > **request**(`input`, `init?`): `Promise`\<`Response`\>
 
-Defined in: [src/bff.ts:80](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L80)
+Defined in: [src/bff.ts:78](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L78)
 
 #### Parameters
 
@@ -162,7 +162,7 @@ Defined in: [src/bff.ts:80](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/e
 
 > **startAuthorizationCodeLogin**(`returnTo?`): `void`
 
-Defined in: [src/bff.ts:102](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L102)
+Defined in: [src/bff.ts:100](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L100)
 
 Starts one-point login. An existing central IdP session avoids another password prompt.
 
@@ -182,7 +182,7 @@ Starts one-point login. An existing central IdP session avoids another password 
 
 > **verifySession**(): `Promise`\<`boolean`\>
 
-Defined in: [src/bff.ts:122](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/bff.ts#L122)
+Defined in: [src/bff.ts:120](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/bff.ts#L120)
 
 #### Returns
 

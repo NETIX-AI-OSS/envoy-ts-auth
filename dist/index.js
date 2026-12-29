@@ -12,11 +12,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.LocaleRuntime = exports.PERMISSIONS_BY_MODULE = exports.PERMISSION_SET = exports.PERMISSIONS = exports.tokenExpiresSoon = exports.readClaims = exports.guardTokenRefresh = exports.Auth = exports.HOST_SESSION_ACCESS_KEY = exports.BffAuth = void 0;
+exports.PERMISSIONS_BY_MODULE = exports.PERMISSIONS = exports.PERMISSION_SET = exports.LocaleRuntime = exports.createBrowserLocaleStorage = exports.createAsyncStorageLocaleStorage = exports.tokenExpiresSoon = exports.readClaims = exports.guardTokenRefresh = exports.Auth = exports.HOST_SESSION_ACCESS_KEY = exports.BffAuth = void 0;
 exports.__setDefaultRetrySleepForTests = __setDefaultRetrySleepForTests;
 exports.isSessionError = isSessionError;
 const async_storage_1 = __importDefault(require("@react-native-async-storage/async-storage"));
 const settings_1 = require("./conf/settings");
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- deliberate CommonJS interop for es2016 output
 const Cookies = require("js-cookie");
 var bff_1 = require("./bff");
 Object.defineProperty(exports, "BffAuth", { enumerable: true, get: function () { return bff_1.BffAuth; } });
@@ -198,8 +199,7 @@ class Auth {
     }
     /** Browser in `host-session` mode: no credential in a cookie, the refresh token stays on the auth host. */
     get hostSession() {
-        return (!this.config.NATIVE_PLATFORM &&
-            this.config.BROWSER_SESSION_MODE === "host-session");
+        return !this.config.NATIVE_PLATFORM && this.config.BROWSER_SESSION_MODE === "host-session";
     }
     /** In host-session mode, the storage key for `key`, or `null` for the refresh token, which JavaScript never holds. */
     originStorageKey(key) {
@@ -239,8 +239,7 @@ class Auth {
     /** Best-effort server revocation; local invalidation never depends on it. */
     revokeServerSession(accessToken, refreshToken) {
         return __awaiter(this, void 0, void 0, function* () {
-            if (!this.authConfig.LOGOUT_ENDPOINT ||
-                (!accessToken && !refreshToken)) {
+            if (!this.authConfig.LOGOUT_ENDPOINT || (!accessToken && !refreshToken)) {
                 return;
             }
             try {
@@ -453,8 +452,7 @@ class Auth {
                 }
                 const session = ((_a = this.userSession) === null || _a === void 0 ? void 0 : _a.bearer) === token ? this.userSession : { bearer: token };
                 this.userSession = session;
-                if (((_b = session.cached) === null || _b === void 0 ? void 0 : _b.data) &&
-                    Date.now() - session.cached.fetchedAt < Auth.CACHE_DURATION) {
+                if (((_b = session.cached) === null || _b === void 0 ? void 0 : _b.data) && Date.now() - session.cached.fetchedAt < Auth.CACHE_DURATION) {
                     return session.cached.data;
                 }
                 const response = yield fetchIdempotentWithRetry(`${this.authConfig.AUTH_BASE_URL}/auth/me/`, {
@@ -469,9 +467,7 @@ class Auth {
                     if (!response.ok && !isSessionError(response.status))
                         return null;
                     const data = response.ok ? yield response.json() : null;
-                    const currentToken = storageBacked
-                        ? yield this.getKeyValue("token")
-                        : token;
+                    const currentToken = storageBacked ? yield this.getKeyValue("token") : token;
                     // Check after decoding as another tab may replace the bearer at either await.
                     if (this.userSession !== session || currentToken !== token) {
                         return null;
@@ -501,7 +497,10 @@ class Auth {
                     const topLevel = Array.isArray(user.permissions) ? user.permissions : [];
                     const groupPermissions = (user === null || user === void 0 ? void 0 : user.groups_detailed)
                         ? Object.values(user.groups_detailed)
-                            .map((entry) => { var _a; return (_a = entry === null || entry === void 0 ? void 0 : entry.permissions) !== null && _a !== void 0 ? _a : []; })
+                            .map((entry) => {
+                            const perms = entry === null || entry === void 0 ? void 0 : entry.permissions;
+                            return Array.isArray(perms) ? perms : [];
+                        })
                             .flat()
                         : [];
                     const normalized = [...topLevel, ...groupPermissions].map((permission) => String(permission).split(".").pop());
@@ -553,9 +552,7 @@ class Auth {
             try {
                 const user = yield this.getUser();
                 if (user) {
-                    const groups = (user === null || user === void 0 ? void 0 : user.groups_detailed)
-                        ? Object.keys(user === null || user === void 0 ? void 0 : user.groups_detailed)
-                        : [];
+                    const groups = (user === null || user === void 0 ? void 0 : user.groups_detailed) ? Object.keys(user === null || user === void 0 ? void 0 : user.groups_detailed) : [];
                     return groups;
                 }
             }
@@ -640,9 +637,7 @@ class Auth {
                 };
             }
             else {
-                const refreshToken = nativeRefresh
-                    ? nativeRefresh.value
-                    : yield this.getKeyValue("refresh");
+                const refreshToken = nativeRefresh ? nativeRefresh.value : yield this.getKeyValue("refresh");
                 if (!refreshToken) {
                     yield this.endSession();
                     return {
@@ -748,7 +743,7 @@ class Auth {
                 return { status: "failed", message: "Session changed" };
             }
             if (response.ok) {
-                let data = null;
+                let data;
                 try {
                     data = yield response.json();
                 }
@@ -1017,14 +1012,14 @@ Object.defineProperty(exports, "guardTokenRefresh", { enumerable: true, get: fun
 Object.defineProperty(exports, "readClaims", { enumerable: true, get: function () { return token_guard_1.readClaims; } });
 Object.defineProperty(exports, "tokenExpiresSoon", { enumerable: true, get: function () { return token_guard_1.tokenExpiresSoon; } });
 // Canonical permission catalog, generated from user-management.
-var permissions_generated_1 = require("./permissions.generated");
-Object.defineProperty(exports, "PERMISSIONS", { enumerable: true, get: function () { return permissions_generated_1.PERMISSIONS; } });
-Object.defineProperty(exports, "PERMISSION_SET", { enumerable: true, get: function () { return permissions_generated_1.PERMISSION_SET; } });
-Object.defineProperty(exports, "PERMISSIONS_BY_MODULE", { enumerable: true, get: function () { return permissions_generated_1.PERMISSIONS_BY_MODULE; } });
 var locale_1 = require("./locale");
-Object.defineProperty(exports, "LocaleRuntime", { enumerable: true, get: function () { return locale_1.LocaleRuntime; } });
 Object.defineProperty(exports, "createAsyncStorageLocaleStorage", { enumerable: true, get: function () { return locale_1.createAsyncStorageLocaleStorage; } });
 Object.defineProperty(exports, "createBrowserLocaleStorage", { enumerable: true, get: function () { return locale_1.createBrowserLocaleStorage; } });
+Object.defineProperty(exports, "LocaleRuntime", { enumerable: true, get: function () { return locale_1.LocaleRuntime; } });
+var permissions_generated_1 = require("./permissions.generated");
+Object.defineProperty(exports, "PERMISSION_SET", { enumerable: true, get: function () { return permissions_generated_1.PERMISSION_SET; } });
+Object.defineProperty(exports, "PERMISSIONS", { enumerable: true, get: function () { return permissions_generated_1.PERMISSIONS; } });
+Object.defineProperty(exports, "PERMISSIONS_BY_MODULE", { enumerable: true, get: function () { return permissions_generated_1.PERMISSIONS_BY_MODULE; } });
 /**
  * The attributes every session cookie is written and removed with. `SameSite=None` is the shared-
  * cookie default, but browsers accept it only together with `Secure`, and store a `Secure` cookie
@@ -1056,7 +1051,7 @@ function validateAuthConfig(config) {
         "VERIFY_ENDPOINT",
         "TOKEN_ENDPOINT",
     ];
-    const missingProperties = requiredProperties.filter((prop) => !config.hasOwnProperty(prop));
+    const missingProperties = requiredProperties.filter((prop) => !Object.prototype.hasOwnProperty.call(config, prop));
     if (missingProperties.length > 0) {
         throw new Error(`${settings_1.ERROR_MESSAGES.MISSING_PROPERTIES}: ${missingProperties.join(", ")}`);
     }
@@ -1079,8 +1074,7 @@ function validateAuthConfig(config) {
     if (!baseDomain) {
         throw new Error("envoy-ts-auth: BASE_DOMAIN must be a valid hostname.");
     }
-    if (currentAppDomain !== baseDomain &&
-        !isSingleLevelSubdomain(currentAppDomain, baseDomain)) {
+    if (currentAppDomain !== baseDomain && !isSingleLevelSubdomain(currentAppDomain, baseDomain)) {
         throw new Error("envoy-ts-auth: CURRENT_APP_DOMAIN must match BASE_DOMAIN or be a single-level subdomain of it.");
     }
 }
@@ -1104,7 +1098,7 @@ function getValidatedRedirectUrl(candidateUrl, config) {
     }
 }
 function isAllowedRedirectHostname(hostname, baseDomain) {
-    return (hostname === baseDomain || isSingleLevelSubdomain(hostname, baseDomain));
+    return hostname === baseDomain || isSingleLevelSubdomain(hostname, baseDomain);
 }
 function isSingleLevelSubdomain(hostname, baseDomain) {
     if (!hostname.endsWith(`.${baseDomain}`)) {

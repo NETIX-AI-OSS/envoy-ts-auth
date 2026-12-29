@@ -40,14 +40,14 @@ code or receive access and refresh tokens.
 
 The application BFF must provide these same-origin endpoints:
 
-| Endpoint | Required behavior |
-| --- | --- |
+| Endpoint               | Required behavior                                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /oauth/authorize` | Validate `return_to`; create high-entropy `state` and a PKCE verifier; retain them in a short-lived, encrypted or server-side transaction; redirect with an S256 challenge. |
-| `GET /oauth/callback` | Validate state and transaction expiry; exchange the code and verifier server-side; rotate the transaction; create the application session; redirect to the saved path. |
-| `GET /session` | Return 2xx only for a valid application session and otherwise 401. |
-| `GET /me` | Return the current user for a valid session and otherwise 401. Never return tokens. |
-| `POST /logout` | Require CSRF; revoke/expire the application session; coordinate central logout when product policy requires it. |
-| Proxied APIs | Read the server-side session, attach the access token upstream, and never return it to the browser. |
+| `GET /oauth/callback`  | Validate state and transaction expiry; exchange the code and verifier server-side; rotate the transaction; create the application session; redirect to the saved path.      |
+| `GET /session`         | Return 2xx only for a valid application session and otherwise 401.                                                                                                          |
+| `GET /me`              | Return the current user for a valid session and otherwise 401. Never return tokens.                                                                                         |
+| `POST /logout`         | Require CSRF; revoke/expire the application session; coordinate central logout when product policy requires it.                                                             |
+| Proxied APIs           | Read the server-side session, attach the access token upstream, and never return it to the browser.                                                                         |
 
 Session cookies must be host-only, `HttpOnly`, `Secure`, and at least
 `SameSite=Lax`. Unsafe requests require CSRF validation. The BFF must reject

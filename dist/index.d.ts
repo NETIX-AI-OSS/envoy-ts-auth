@@ -100,11 +100,6 @@ export type AuthConfig = {
     SESSION_TOKEN_ENDPOINT?: string;
     /** `host-session`: ends the browser session for every app. Default `/auth/session/logout/`. */
     SESSION_LOGOUT_ENDPOINT?: string;
-    /**
-     * @deprecated Use `BROWSER_SESSION_MODE`. Retained so upgrading this library
-     * cannot break applications during the coordinated BFF migration.
-     */
-    ALLOW_INSECURE_BROWSER_TOKEN_STORAGE?: boolean;
     /** Callback for login event */
     ON_LOGIN?: () => void;
     /** Callback for logout event */
@@ -279,6 +274,6 @@ export { Auth };
  * @category Auth
  */
 export declare function isSessionError(status: number): boolean;
-export { guardTokenRefresh, readClaims, tokenExpiresSoon, type TokenClaims, } from "./token-guard";
-export { PERMISSIONS, PERMISSION_SET, PERMISSIONS_BY_MODULE, type Permission, } from "./permissions.generated";
-export { LocaleRuntime, createAsyncStorageLocaleStorage, createBrowserLocaleStorage, type AsyncStorageLike, type BrowserStorageLike, type EffectiveLocale, type LocaleCacheEnvelope, type LocaleIdentity, type LocaleRefreshResult, type LocaleRuntimeConfig, type LocaleStorage, type LocaleTranslations, } from "./locale";
+export { guardTokenRefresh, readClaims, type TokenClaims, tokenExpiresSoon } from "./token-guard";
+export { type AsyncStorageLike, type BrowserStorageLike, createAsyncStorageLocaleStorage, createBrowserLocaleStorage, type EffectiveLocale, type LocaleCacheEnvelope, type LocaleIdentity, type LocaleRefreshResult, LocaleRuntime, type LocaleRuntimeConfig, type LocaleStorage, type LocaleTranslations, } from "./locale";
+export { type Permission, PERMISSION_SET, PERMISSIONS, PERMISSIONS_BY_MODULE, } from "./permissions.generated";

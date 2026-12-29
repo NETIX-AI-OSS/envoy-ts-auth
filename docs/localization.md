@@ -7,11 +7,7 @@ i18next, React Intl, or their own renderer.
 ## Browser setup
 
 ```ts
-import {
-  Auth,
-  LocaleRuntime,
-  createBrowserLocaleStorage,
-} from "envoy-ts-auth";
+import { Auth, LocaleRuntime, createBrowserLocaleStorage } from "envoy-ts-auth";
 
 const auth = Auth.getInstance();
 const locales = new LocaleRuntime({
@@ -25,10 +21,7 @@ const identity = { userId: user.id, organizationId: user.organization.id };
 const cached = await locales.hydrate(identity, user.preferred_language);
 if (cached) applyTranslations(cached.locale.translations);
 
-const refreshed = await locales.refreshEffective(
-  identity,
-  user.preferred_language,
-);
+const refreshed = await locales.refreshEffective(identity, user.preferred_language);
 applyTranslations(refreshed.locale.translations);
 ```
 
@@ -44,10 +37,7 @@ Pass AsyncStorage explicitly so this module remains independent of React Native:
 
 ```ts
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import {
-  LocaleRuntime,
-  createAsyncStorageLocaleStorage,
-} from "envoy-ts-auth";
+import { LocaleRuntime, createAsyncStorageLocaleStorage } from "envoy-ts-auth";
 
 const locales = new LocaleRuntime({
   apiBaseUrl: config.AUTH_BASE_URL,

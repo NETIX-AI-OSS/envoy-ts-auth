@@ -51,7 +51,6 @@
   the backend's `APPEND_SLASH` 301 and a redirect can drop the `Authorization` header.
   Absolute-origin bases resolve identically.
 
-
 ## [2.0.0], 2026-08-26
 
 - Added the same-origin `BffAuth` browser client with credentialed requests and CSRF headers.
@@ -62,6 +61,11 @@ All notable changes to this project are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Removed
+
+- Removed the deprecated `ALLOW_INSECURE_BROWSER_TOKEN_STORAGE` option from `AuthConfig` (replaced
+  by `BROWSER_SESSION_MODE`; zero consumers remained across the fleet).
 
 ### Added
 
@@ -152,6 +156,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [1.4.13], OSS Public Release Prep
 
 ### Added
+
 - OSS-focused README with Mermaid diagrams (auth state model, token workflow, storage strategy).
 - Developer documentation under `docs/`: architecture, configuration, getting-started, troubleshooting, workflows.
 - Governance files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`.
@@ -162,6 +167,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Auth.reset()` static method for test teardown and re-initialization.
 
 ### Changed
+
 - License migrated to AGPL-3.0-only.
 - `@types/node` moved from `dependencies` to `devDependencies`.
 - `package.json` now declares `types` and `files` fields for correct TypeScript resolution and install footprint.

@@ -52,8 +52,7 @@ class LocaleRuntime {
         if (!config.apiBaseUrl || !config.application || !config.storage) {
             throw new Error("envoy-ts-auth locale: apiBaseUrl, application, and storage are required.");
         }
-        if (!Number.isInteger((_a = config.maxCacheEntries) !== null && _a !== void 0 ? _a : 8) ||
-            ((_b = config.maxCacheEntries) !== null && _b !== void 0 ? _b : 8) < 1) {
+        if (!Number.isInteger((_a = config.maxCacheEntries) !== null && _a !== void 0 ? _a : 8) || ((_b = config.maxCacheEntries) !== null && _b !== void 0 ? _b : 8) < 1) {
             throw new Error("envoy-ts-auth locale: maxCacheEntries must be a positive integer.");
         }
         const runtimeFetch = (_c = config.fetch) !== null && _c !== void 0 ? _c : (_d = globalThis.fetch) === null || _d === void 0 ? void 0 : _d.bind(globalThis);
@@ -85,7 +84,10 @@ class LocaleRuntime {
     checkHealth() {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                const response = yield this.config.fetch(this.url(this.config.healthEndpoint), { method: "GET", credentials: "omit" });
+                const response = yield this.config.fetch(this.url(this.config.healthEndpoint), {
+                    method: "GET",
+                    credentials: "omit",
+                });
                 return response.ok;
             }
             catch (_a) {
@@ -131,8 +133,7 @@ class LocaleRuntime {
             if (existing)
                 return existing;
             const generation = this.sessionGeneration;
-            let request;
-            request = this.performEffectiveRefresh(normalized, normalizedLanguage, generation).finally(() => {
+            const request = this.performEffectiveRefresh(normalized, normalizedLanguage, generation).finally(() => {
                 if (this.inFlight.get(requestKey) === request) {
                     this.inFlight.delete(requestKey);
                 }
@@ -164,8 +165,7 @@ class LocaleRuntime {
             const existing = this.preferenceInFlight.get(key);
             if (existing)
                 return existing;
-            let request;
-            request = this.performPendingLanguageReconciliation(normalized, key, generation).finally(() => {
+            const request = this.performPendingLanguageReconciliation(normalized, key, generation).finally(() => {
                 if (this.preferenceInFlight.get(key) === request) {
                     this.preferenceInFlight.delete(key);
                 }
@@ -248,8 +248,7 @@ class LocaleRuntime {
             const existing = this.anonymousInFlight.get(requestKey);
             if (existing)
                 return existing;
-            let request;
-            request = this.performAnonymousEffectiveFetch(normalizedLanguage, localeContextToken).finally(() => {
+            const request = this.performAnonymousEffectiveFetch(normalizedLanguage, localeContextToken).finally(() => {
                 if (this.anonymousInFlight.get(requestKey) === request) {
                     this.anonymousInFlight.delete(requestKey);
                 }
@@ -381,8 +380,7 @@ class LocaleRuntime {
         });
     }
     assertCurrentSession(identity, generation) {
-        if (generation !== this.sessionGeneration ||
-            !sameIdentity(this.activeIdentity, identity)) {
+        if (generation !== this.sessionGeneration || !sameIdentity(this.activeIdentity, identity)) {
             throw new LocaleSessionChangedError();
         }
     }
@@ -418,9 +416,7 @@ class LocaleRuntime {
             try {
                 const parsed = JSON.parse(raw);
                 return Array.isArray(parsed)
-                    ? parsed.filter((entry) => entry &&
-                        typeof entry.key === "string" &&
-                        typeof entry.accessedAt === "number")
+                    ? parsed.filter((entry) => entry && typeof entry.key === "string" && typeof entry.accessedAt === "number")
                     : [];
             }
             catch (_a) {
@@ -551,8 +547,7 @@ function normalizeSegment(value, name) {
     if (!normalized) {
         throw new Error(`envoy-ts-auth locale: ${name} is required.`);
     }
-    if (name === "application" &&
-        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) {
+    if (name === "application" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) {
         throw new Error("envoy-ts-auth locale: application must be a lowercase slug.");
     }
     return normalized;
@@ -562,10 +557,7 @@ function encode(value) {
 }
 function sameIdentity(left, right) {
     return (left === right ||
-        Boolean(left &&
-            right &&
-            left.userId === right.userId &&
-            left.organizationId === right.organizationId));
+        Boolean(left && right && left.userId === right.userId && left.organizationId === right.organizationId));
 }
 function isPlatformIdClaim(claim) {
     return typeof claim === "number"
@@ -580,11 +572,7 @@ function tokenMatchesLocaleIdentity(token, identity) {
 function readPlatformAccessClaims(token) {
     const parts = token.split(".");
     const payload = parts[1];
-    if (parts.length !== 3 ||
-        !parts[0] ||
-        !payload ||
-        !parts[2] ||
-        payload.length % 4 === 1) {
+    if (parts.length !== 3 || !parts[0] || !payload || !parts[2] || payload.length % 4 === 1) {
         return null;
     }
     // Decode the JWT's UTF-8 payload without requiring browser globals in React Native.
@@ -646,8 +634,7 @@ function httpError(operation, status) {
 function isTransientFailure(error) {
     if (error instanceof LocalePayloadError ||
         error instanceof LocaleSessionChangedError ||
-        (error instanceof Error &&
-            (error.name === "AbortError" || error instanceof SyntaxError))) {
+        (error instanceof Error && (error.name === "AbortError" || error instanceof SyntaxError))) {
         return false;
     }
     return (!(error instanceof LocaleHttpError) ||

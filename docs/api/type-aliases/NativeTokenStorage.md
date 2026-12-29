@@ -8,7 +8,7 @@
 
 > **NativeTokenStorage** = `object`
 
-Defined in: [src/index.ts:114](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L114)
+Defined in: [src/index.ts:109](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L109)
 
 Where a native app keeps the access and refresh tokens, see [AuthConfig.NATIVE\_STORAGE](AuthConfig.md#native_storage).
 AsyncStorage satisfies it; so does a small wrapper around a Keychain/Keystore store such as
@@ -20,7 +20,7 @@ AsyncStorage satisfies it; so does a small wrapper around a Keychain/Keystore st
 
 > **getItem**(`key`): `Promise`\<`string` \| `null` \| `undefined`\>
 
-Defined in: [src/index.ts:116](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L116)
+Defined in: [src/index.ts:111](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L111)
 
 Returns the stored value, or `null`/`undefined` when the key is absent.
 
@@ -40,7 +40,7 @@ Returns the stored value, or `null`/`undefined` when the key is absent.
 
 > **removeItem**(`key`): `Promise`\<`void`\>
 
-Defined in: [src/index.ts:118](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L118)
+Defined in: [src/index.ts:113](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L113)
 
 #### Parameters
 
@@ -58,7 +58,7 @@ Defined in: [src/index.ts:118](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blo
 
 > **setItem**(`key`, `value`): `Promise`\<`void`\>
 
-Defined in: [src/index.ts:117](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/ece0e1a6d75309cc56c45d93776b1e022323fbf8/src/index.ts#L117)
+Defined in: [src/index.ts:112](https://github.com/NETIX-AI-OSS/envoy-ts-auth/blob/c083a3d2f56b8a047423bfd6cc8841e24617e815/src/index.ts#L112)
 
 #### Parameters
 
