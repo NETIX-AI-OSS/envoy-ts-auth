@@ -15,7 +15,6 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "build": "tsc",
-    "prepublishOnly": "pnpm run build",
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
