@@ -7,13 +7,12 @@ overrides:
   # Keep the existing minimum for Vite's optional YAML peer under pnpm.
   yaml: ">=2.8.3"
   # Upstream fixes for the November 2026 Dependabot advisories.
-  # minimatch re-raised to 11.0.10 for the December 2026 advisories:
-  # CVE-2026-140008 (high, quadratic wildcard compile time), CVE-2026-140006 and
-  # CVE-2026-140007 (moderate, escape() and pattern-cache memory), and
-  # CVE-2026-141514 (low, prototype-key cache weighting).
-  "minimatch": "11.0.10"
+  # minimatch: every advisory up to December 2026 is fixed in 11.0.25. Kept as a
+  # range on the 11.x line so `pnpm update minimatch` can move it.
+  "minimatch": ">=11.0.25 <12"
   "markdown-it": "14.3.3"
-  brace-expansion: "5.0.12"
+  # minimatch 11.0.22 and later need brace-expansion ^5.1.6.
+  brace-expansion: ">=5.1.6 <6"
   linkify-it: "5.0.2"
 allowBuilds:
   esbuild: true
