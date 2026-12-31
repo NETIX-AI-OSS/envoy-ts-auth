@@ -185,8 +185,12 @@ exports.PERMISSIONS = [
     "mcp-access",
     "metric-edit",
     "metric-view",
+    "ncr-edit",
     "ncr-raise",
     "ncr-review-config",
+    "ncr-view",
+    "ncr-work-order-close",
+    "ncr-work-order-reopen",
     "notification-delete",
     "notification-edit",
     "notification-view",
@@ -582,6 +586,12 @@ exports.PERMISSIONS_BY_MODULE = {
     "NCR": [
         "ncr-raise",
         "ncr-review-config"
+    ],
+    "NCR Work Order": [
+        "ncr-edit",
+        "ncr-view",
+        "ncr-work-order-close",
+        "ncr-work-order-reopen"
     ],
     "Notifications": [
         "notification-delete",
