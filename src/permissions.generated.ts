@@ -183,8 +183,12 @@ export const PERMISSIONS = [
   "mcp-access",
   "metric-edit",
   "metric-view",
+  "ncr-edit",
   "ncr-raise",
   "ncr-review-config",
+  "ncr-view",
+  "ncr-work-order-close",
+  "ncr-work-order-reopen",
   "notification-delete",
   "notification-edit",
   "notification-view",
@@ -584,6 +588,12 @@ export const PERMISSIONS_BY_MODULE: Readonly<Record<string, readonly Permission[
   "NCR": [
     "ncr-raise",
     "ncr-review-config"
+  ],
+  "NCR Work Order": [
+    "ncr-edit",
+    "ncr-view",
+    "ncr-work-order-close",
+    "ncr-work-order-reopen"
   ],
   "Notifications": [
     "notification-delete",
